@@ -4555,6 +4555,793 @@
    "safety": [
     10
    ]
+  },
+  "50": {
+   "category": "假設及基礎工程",
+   "title": "施工圍籬工程施工自主檢查表",
+   "sub": "施工圍籬工程",
+   "items": [
+    [
+     "圍籬位置及範圍",
+     "依圍籬配置圖，不得占用道路及人行道"
+    ],
+    [
+     "圍籬高度",
+     "依當地建管規定：____ m\n（常見：臨 8m 以上道路≧2.4m，其餘≧1.8m）"
+    ],
+    [
+     "立柱規格及間距",
+     "依施工圖：____（各工地自行填寫）"
+    ],
+    [
+     "斜撐、基座及固定",
+     "斜撐、配重或基座牢固，強風不傾倒"
+    ],
+    [
+     "圍籬板材",
+     "鋼板平整、無破損鏽蝕，接縫密合"
+    ],
+    [
+     "底部防溢座",
+     "底部連續設置，泥水不外流"
+    ],
+    [
+     "大門及出入口",
+     "開關順暢、門擋固定；出入口設洗車台"
+    ],
+    [
+     "警示設施",
+     "轉角及出入口設警示燈、反光標誌，夜間清楚可見"
+    ],
+    [
+     "工程告示牌",
+     "內容齊全、設於明顯位置"
+    ],
+    [
+     "綠美化或帆布",
+     "依核定計畫（無則免填）"
+    ],
+    [
+     "日常維護",
+     "無傾斜、破損，無違規張貼"
+    ]
+   ],
+   "vi": {
+    "title": "Phiếu tự kiểm tra thi công hàng rào công trường",
+    "sub": "Công tác hàng rào công trường",
+    "items": [
+     [
+      "Vị trí và phạm vi hàng rào",
+      "Theo bản vẽ bố trí hàng rào, không lấn chiếm đường và vỉa hè"
+     ],
+     [
+      "Chiều cao hàng rào",
+      "Theo quy định xây dựng địa phương: ____ m\n(thường gặp: giáp đường rộng từ 8m ≧2,4m, còn lại ≧1,8m)"
+     ],
+     [
+      "Quy cách và khoảng cách cột",
+      "Theo bản vẽ thi công: ____ (mỗi công trường tự điền)"
+     ],
+     [
+      "Thanh chống xiên, đế và cố định",
+      "Thanh chống xiên, đối trọng hoặc đế chắc chắn, không bị đổ khi gió mạnh"
+     ],
+     [
+      "Tấm hàng rào",
+      "Tôn phẳng, không thủng, không gỉ sét, mối nối khít"
+     ],
+     [
+      "Gờ chắn tràn chân hàng rào",
+      "Làm liên tục ở chân hàng rào, nước bùn không chảy ra ngoài"
+     ],
+     [
+      "Cổng và lối ra vào",
+      "Đóng mở trơn tru, chặn cổng cố định; lối ra vào có bệ rửa xe"
+     ],
+     [
+      "Thiết bị cảnh báo",
+      "Góc và lối ra vào có đèn cảnh báo, biển phản quang, ban đêm nhìn rõ"
+     ],
+     [
+      "Biển thông báo công trình",
+      "Nội dung đầy đủ, đặt ở vị trí dễ thấy"
+     ],
+     [
+      "Phủ xanh hoặc bạt che",
+      "Theo kế hoạch được duyệt (không có thì bỏ trống)"
+     ],
+     [
+      "Bảo trì hằng ngày",
+      "Không nghiêng, không hư hỏng, không dán quảng cáo trái phép"
+     ]
+    ]
+   },
+   "hold": [
+    0
+   ],
+   "safety": [
+    3,
+    7
+   ]
+  },
+  "51": {
+   "category": "金屬工程",
+   "title": "鋼結構安裝工程施工自主檢查表",
+   "sub": "鋼結構安裝工程",
+   "items": [
+    [
+     "鋼材進場",
+     "材質證明齊全，型號、厚度符合設計圖"
+    ],
+    [
+     "錨栓位置及高程",
+     "位置誤差≦±3mm，突出長度依圖說"
+    ],
+    [
+     "柱底板及無收縮水泥",
+     "底板高程誤差≦±3mm，無收縮砂漿填實無空隙"
+    ],
+    [
+     "柱垂直度",
+     "≦柱高 1/500（依設計圖說）"
+    ],
+    [
+     "高強度螺栓鎖固",
+     "規格依圖說，由中央往外鎖，扭斷型梅花頭已斷除"
+    ],
+    [
+     "螺栓扭力抽驗",
+     "抽驗合格並留紀錄"
+    ],
+    [
+     "現場銲接",
+     "銲工具合格證；銲道無裂縫、氣孔、咬邊"
+    ],
+    [
+     "銲道非破壞檢測",
+     "超音波（UT）／磁粒（MT）依規定比例檢驗合格"
+    ],
+    [
+     "剪力釘",
+     "間距、數量依圖，敲彎試驗合格"
+    ],
+    [
+     "防鏽塗裝",
+     "膜厚計檢測符合規定，銲接及碰傷處補漆"
+    ],
+    [
+     "高處作業防墜",
+     "設安全母索、安全網，確實使用安全帶"
+    ],
+    [
+     "吊裝作業",
+     "吊掛用具檢查、吊掛半徑內管制人員、專人指揮"
+    ]
+   ],
+   "vi": {
+    "title": "Phiếu tự kiểm tra thi công lắp dựng kết cấu thép",
+    "sub": "Công tác lắp dựng kết cấu thép",
+    "items": [
+     [
+      "Thép nhập công trường",
+      "Đủ chứng chỉ vật liệu, quy cách và độ dày đúng bản vẽ thiết kế"
+     ],
+     [
+      "Vị trí và cao độ bu lông neo",
+      "Sai số vị trí ≦ ±3mm, chiều dài nhô lên theo bản vẽ"
+     ],
+     [
+      "Bản đế cột và vữa không co ngót",
+      "Sai số cao độ bản đế ≦ ±3mm, vữa không co ngót chèn đặc, không rỗng"
+     ],
+     [
+      "Độ thẳng đứng của cột",
+      "≦ 1/500 chiều cao cột (theo bản vẽ thiết kế)"
+     ],
+     [
+      "Siết bu lông cường độ cao",
+      "Quy cách theo bản vẽ, siết từ giữa ra ngoài, đầu hoa mai loại vặn đứt đã đứt"
+     ],
+     [
+      "Kiểm tra xác suất lực siết bu lông",
+      "Kiểm tra đạt và có lưu biên bản"
+     ],
+     [
+      "Hàn tại công trường",
+      "Thợ hàn có chứng chỉ; đường hàn không nứt, không rỗ khí, không cháy cạnh"
+     ],
+     [
+      "Kiểm tra không phá hủy đường hàn",
+      "Siêu âm (UT) / từ tính (MT) kiểm tra theo tỷ lệ quy định, đạt yêu cầu"
+     ],
+     [
+      "Đinh chống cắt (shear stud)",
+      "Khoảng cách, số lượng theo bản vẽ, thử uốn đạt"
+     ],
+     [
+      "Sơn chống gỉ",
+      "Đo bằng máy đo độ dày màng sơn đạt quy định, chỗ hàn và trầy xước được sơn dặm"
+     ],
+     [
+      "Chống rơi khi làm việc trên cao",
+      "Có dây cứu sinh, lưới an toàn, sử dụng đúng dây đai an toàn"
+     ],
+     [
+      "Công tác cẩu lắp",
+      "Kiểm tra dụng cụ cẩu, cấm người trong bán kính cẩu, có người chuyên chỉ huy"
+     ]
+    ]
+   },
+   "hold": [
+    0,
+    1,
+    4,
+    7
+   ],
+   "safety": [
+    10,
+    11
+   ]
+  },
+  "52": {
+   "category": "金屬工程",
+   "title": "彩色鋼板工程施工自主檢查表",
+   "sub": "彩色鋼板工程",
+   "items": [
+    [
+     "材料進場",
+     "厚度 ____ mmt、顏色符合核定樣品，無刮傷變形"
+    ],
+    [
+     "檁條間距及固定",
+     "間距依圖 @____，固定牢固、水平"
+    ],
+    [
+     "檁條防鏽",
+     "鍍鋅或防鏽塗裝完整"
+    ],
+    [
+     "鋼板搭接",
+     "順水方向搭接，側向搭接至少一個波峰，長度依圖"
+    ],
+    [
+     "固定螺絲",
+     "自攻螺絲加防水墊片，間距依圖，不可鎖過緊壓壞墊片"
+    ],
+    [
+     "屋頂坡度",
+     "依圖說，排水順暢不積水"
+    ],
+    [
+     "收邊及泛水板",
+     "屋脊、簷口、牆角收邊完整，防水膠填實"
+    ],
+    [
+     "天溝及落水頭",
+     "尺寸依圖，接縫不漏水，落水頭暢通"
+    ],
+    [
+     "灑水試驗",
+     "灑水後室內無滲漏"
+    ],
+    [
+     "外觀及清潔",
+     "平整無凹陷，鐵屑清除乾淨（鐵屑會生鏽）"
+    ],
+    [
+     "屋頂作業安全",
+     "設安全母索、安全網，易踏穿處鋪踏板"
+    ]
+   ],
+   "vi": {
+    "title": "Phiếu tự kiểm tra thi công tôn màu",
+    "sub": "Công tác tôn màu",
+    "items": [
+     [
+      "Vật liệu nhập công trường",
+      "Độ dày ____ mm, màu đúng mẫu được duyệt, không trầy xước, không biến dạng"
+     ],
+     [
+      "Khoảng cách và cố định xà gồ",
+      "Khoảng cách theo bản vẽ @____, cố định chắc chắn, thẳng ngang"
+     ],
+     [
+      "Chống gỉ xà gồ",
+      "Mạ kẽm hoặc sơn chống gỉ đầy đủ"
+     ],
+     [
+      "Chồng mí tôn",
+      "Chồng mí theo chiều nước chảy, chồng ngang ít nhất một sóng, chiều dài theo bản vẽ"
+     ],
+     [
+      "Vít cố định",
+      "Vít tự khoan có long đền chống thấm, khoảng cách theo bản vẽ, không siết quá chặt làm hỏng long đền"
+     ],
+     [
+      "Độ dốc mái",
+      "Theo bản vẽ, thoát nước tốt, không đọng nước"
+     ],
+     [
+      "Diềm và tấm chắn nước",
+      "Nóc, mép mái, góc tường được bo diềm đầy đủ, keo chống thấm bơm kín"
+     ],
+     [
+      "Máng xối và phễu thu nước",
+      "Kích thước theo bản vẽ, mối nối không rò, phễu thu thông suốt"
+     ],
+     [
+      "Thử tưới nước",
+      "Sau khi tưới nước, bên trong không thấm dột"
+     ],
+     [
+      "Ngoại quan và vệ sinh",
+      "Phẳng, không móp, mạt sắt được dọn sạch (mạt sắt sẽ gây gỉ)"
+     ],
+     [
+      "An toàn làm việc trên mái",
+      "Có dây cứu sinh, lưới an toàn, chỗ dễ sụt lún có lót ván đi"
+     ]
+    ]
+   },
+   "hold": [
+    1,
+    8
+   ],
+   "safety": [
+    10
+   ]
+  },
+  "53": {
+   "category": "裝修工程",
+   "title": "砌磚工程施工自主檢查表",
+   "sub": "砌磚工程",
+   "items": [
+    [
+     "紅磚進場",
+     "尺寸規格符合規定，無破損、裂紋"
+    ],
+    [
+     "紅磚澆水",
+     "砌前充分澆水濕潤（表面乾、內部濕）"
+    ],
+    [
+     "放樣墨線",
+     "牆位置、厚度（1/2B、1B）依圖"
+    ],
+    [
+     "水電配管",
+     "配管、開關盒位置確認後再砌，或依規定開槽"
+    ],
+    [
+     "砂漿配比",
+     "1:3 水泥砂漿，隨拌隨用"
+    ],
+    [
+     "灰縫",
+     "厚度約 1cm、飽滿；上下皮錯縫，不得通縫"
+    ],
+    [
+     "每日砌高",
+     "≦1.2m"
+    ],
+    [
+     "垂直度及平整度",
+     "吊線及靠尺檢查，誤差≦5mm"
+    ],
+    [
+     "拉結筋",
+     "與 RC 柱、牆接合處每 ____ 皮設拉結筋（依圖）"
+    ],
+    [
+     "門窗開口過梁",
+     "開口上方設過梁，兩端擱置長度依圖"
+    ],
+    [
+     "頂部塞縫",
+     "與梁底留縫，隔日以砂漿填塞密實"
+    ],
+    [
+     "清潔",
+     "牆面及地面殘餘砂漿清除"
+    ]
+   ],
+   "vi": {
+    "title": "Phiếu tự kiểm tra thi công xây gạch",
+    "sub": "Công tác xây gạch",
+    "items": [
+     [
+      "Gạch nhập công trường",
+      "Kích thước đúng quy định, không vỡ, không nứt"
+     ],
+     [
+      "Tưới nước gạch",
+      "Tưới đủ nước trước khi xây (mặt ngoài khô, bên trong ẩm)"
+     ],
+     [
+      "Bật mực định vị",
+      "Vị trí, độ dày tường (1/2B, 1B) theo bản vẽ"
+     ],
+     [
+      "Ống điện nước",
+      "Xác nhận vị trí ống và hộp công tắc rồi mới xây, hoặc cắt rãnh theo quy định"
+     ],
+     [
+      "Cấp phối vữa",
+      "Vữa xi măng 1:3, trộn đến đâu dùng đến đó"
+     ],
+     [
+      "Mạch vữa",
+      "Dày khoảng 1cm, đầy vữa; các hàng so le, không trùng mạch"
+     ],
+     [
+      "Chiều cao xây mỗi ngày",
+      "≦ 1,2m"
+     ],
+     [
+      "Độ thẳng đứng và độ phẳng",
+      "Kiểm tra bằng dây dọi và thước, sai số ≦ 5mm"
+     ],
+     [
+      "Thép liên kết (râu thép)",
+      "Chỗ tiếp giáp cột, tường BTCT cứ ____ hàng gạch đặt thép liên kết (theo bản vẽ)"
+     ],
+     [
+      "Lanh tô ô cửa",
+      "Phía trên ô cửa có lanh tô, chiều dài gối hai đầu theo bản vẽ"
+     ],
+     [
+      "Chèn khe đỉnh tường",
+      "Chừa khe với đáy dầm, hôm sau chèn vữa đặc chắc"
+     ],
+     [
+      "Vệ sinh",
+      "Làm sạch vữa thừa trên tường và sàn"
+     ]
+    ]
+   },
+   "hold": [
+    3,
+    8,
+    9
+   ]
+  },
+  "54": {
+   "category": "裝修工程",
+   "title": "環氧樹脂地坪工程施工自主檢查表",
+   "sub": "環氧樹脂地坪工程",
+   "items": [
+    [
+     "材料進場",
+     "品牌、型號、色號符合核定，在有效期限內"
+    ],
+    [
+     "底材強度及含水率",
+     "混凝土養護≧28 天，含水率依材料規定（常見≦8%）"
+    ],
+    [
+     "底材處理",
+     "研磨去除浮漿、油污，裂縫及凹洞先修補"
+    ],
+    [
+     "清潔吸塵",
+     "粉塵完全清除"
+    ],
+    [
+     "底漆",
+     "均勻塗布、滲透，無漏塗"
+    ],
+    [
+     "中塗（批土）",
+     "填平，厚度依規定"
+    ],
+    [
+     "面漆",
+     "厚度 ____ mm，顏色均勻，無氣泡、針孔、流痕"
+    ],
+    [
+     "塗膜厚度抽測",
+     "符合規定並留紀錄"
+    ],
+    [
+     "施工環境",
+     "溫度 ____～____℃、相對濕度≦85%；通風良好、嚴禁煙火"
+    ],
+    [
+     "養護",
+     "養護期間（____ 天）禁止人車進入"
+    ],
+    [
+     "外觀及收邊",
+     "平整，伸縮縫及牆邊收邊完整"
+    ]
+   ],
+   "vi": {
+    "title": "Phiếu tự kiểm tra thi công sàn epoxy",
+    "sub": "Công tác sàn epoxy",
+    "items": [
+     [
+      "Vật liệu nhập công trường",
+      "Nhãn hiệu, mã sản phẩm, mã màu đúng phê duyệt, còn hạn sử dụng"
+     ],
+     [
+      "Cường độ và độ ẩm nền",
+      "Bê tông bảo dưỡng ≧ 28 ngày, độ ẩm theo quy định vật liệu (thường ≦ 8%)"
+     ],
+     [
+      "Xử lý bề mặt nền",
+      "Mài bỏ lớp vữa nổi, dầu mỡ; vết nứt và lỗ lõm được vá trước"
+     ],
+     [
+      "Vệ sinh hút bụi",
+      "Làm sạch hoàn toàn bụi"
+     ],
+     [
+      "Sơn lót",
+      "Lăn đều, thấm tốt, không sót"
+     ],
+     [
+      "Lớp giữa (bả)",
+      "Bả phẳng, độ dày theo quy định"
+     ],
+     [
+      "Sơn phủ",
+      "Độ dày ____ mm, màu đều, không bọt khí, không lỗ kim, không chảy sơn"
+     ],
+     [
+      "Kiểm tra xác suất độ dày màng sơn",
+      "Đạt quy định và có lưu biên bản"
+     ],
+     [
+      "Môi trường thi công",
+      "Nhiệt độ ____～____℃, độ ẩm tương đối ≦ 85%; thông gió tốt, nghiêm cấm lửa"
+     ],
+     [
+      "Bảo dưỡng",
+      "Trong thời gian bảo dưỡng (____ ngày) cấm người và xe đi vào"
+     ],
+     [
+      "Ngoại quan và hoàn thiện mép",
+      "Phẳng, khe co giãn và mép tường hoàn thiện đầy đủ"
+     ]
+    ]
+   },
+   "hold": [
+    1,
+    3
+   ],
+   "safety": [
+    8
+   ]
+  },
+  "55": {
+   "category": "機電設備工程",
+   "title": "配電盤安裝工程施工自主檢查表",
+   "sub": "配電盤安裝工程",
+   "items": [
+    [
+     "設備進場",
+     "型式、規格、廠牌符合送審資料，附出廠試驗報告"
+    ],
+    [
+     "安裝位置及工作空間",
+     "位置依圖，盤前工作空間依用戶用電設備裝置規則"
+    ],
+    [
+     "固定",
+     "基座、膨脹螺栓固定牢固，水平垂直"
+    ],
+    [
+     "盤體外觀",
+     "無碰撞變形、塗裝完整，盤門開關順暢"
+    ],
+    [
+     "迴路標示",
+     "各迴路名稱標示清楚，與單線圖一致"
+    ],
+    [
+     "斷路器規格",
+     "額定電流、啟斷容量依單線圖"
+    ],
+    [
+     "接線",
+     "端子鎖緊、壓接端子規格正確，線色及相序正確"
+    ],
+    [
+     "接地",
+     "盤體及盤門接地線連接確實"
+    ],
+    [
+     "漏電斷路器",
+     "依規定設置，按測試鈕動作正常"
+    ],
+    [
+     "絕緣電阻測試",
+     "符合規定（紀錄見 45 號表）"
+    ],
+    [
+     "送電前檢查",
+     "盤內清潔，無遺留工具雜物，蓋板完整"
+    ],
+    [
+     "停送電作業",
+     "上鎖掛牌、驗電，由專人操作"
+    ]
+   ],
+   "vi": {
+    "title": "Phiếu tự kiểm tra lắp đặt tủ điện phân phối",
+    "sub": "Công tác lắp đặt tủ điện phân phối",
+    "items": [
+     [
+      "Thiết bị nhập công trường",
+      "Kiểu, quy cách, nhãn hiệu đúng hồ sơ trình duyệt, có báo cáo thử nghiệm xuất xưởng"
+     ],
+     [
+      "Vị trí lắp đặt và không gian thao tác",
+      "Vị trí theo bản vẽ, không gian trước tủ theo quy tắc lắp đặt thiết bị điện"
+     ],
+     [
+      "Cố định",
+      "Đế, bu lông nở cố định chắc chắn, thẳng ngang thẳng đứng"
+     ],
+     [
+      "Ngoại quan vỏ tủ",
+      "Không móp méo, sơn nguyên vẹn, cửa tủ đóng mở trơn tru"
+     ],
+     [
+      "Ghi nhãn mạch",
+      "Tên từng mạch ghi rõ, khớp với sơ đồ một sợi"
+     ],
+     [
+      "Quy cách aptomat (CB)",
+      "Dòng định mức, khả năng cắt theo sơ đồ một sợi"
+     ],
+     [
+      "Đấu dây",
+      "Siết chặt cầu đấu, đầu cốt đúng quy cách, màu dây và thứ tự pha đúng"
+     ],
+     [
+      "Tiếp địa",
+      "Dây tiếp địa vỏ tủ và cửa tủ được nối chắc chắn"
+     ],
+     [
+      "Aptomat chống dòng rò (ELCB)",
+      "Lắp theo quy định, nhấn nút thử hoạt động bình thường"
+     ],
+     [
+      "Đo điện trở cách điện",
+      "Đạt quy định (biên bản xem phiếu số 45)"
+     ],
+     [
+      "Kiểm tra trước khi cấp điện",
+      "Trong tủ sạch sẽ, không để quên dụng cụ, tấm che đầy đủ"
+     ],
+     [
+      "Thao tác cắt / cấp điện",
+      "Khóa và treo thẻ, thử điện, do người chuyên trách thao tác"
+     ]
+    ]
+   },
+   "hold": [
+    0,
+    9,
+    10
+   ],
+   "safety": [
+    11
+   ]
+  },
+  "56": {
+   "category": "機電設備工程",
+   "title": "弱電系統工程施工自主檢查表",
+   "sub": "弱電系統工程",
+   "items": [
+    [
+     "材料進場",
+     "線材規格（如 Cat.6）、廠牌符合核定"
+    ],
+    [
+     "配管",
+     "管徑、彎曲半徑依規定，不與強電共管"
+    ],
+    [
+     "與強電間距",
+     "分開配設，平行間距≧30cm 或加隔板"
+    ],
+    [
+     "拉線",
+     "不超過拉力、不扭折，兩端預留長度足夠"
+    ],
+    [
+     "線路標示",
+     "兩端貼標籤編號，與系統圖一致"
+    ],
+    [
+     "出線盒位置",
+     "高度、位置依圖"
+    ],
+    [
+     "機櫃安裝",
+     "固定牢固，理線整齊，散熱良好"
+    ],
+    [
+     "接地",
+     "機櫃及設備接地確實"
+    ],
+    [
+     "網路線測試",
+     "測試儀檢測通過（接線圖、長度≦90m）並留紀錄"
+    ],
+    [
+     "電話系統",
+     "各分機撥打測試正常"
+    ],
+    [
+     "監視系統",
+     "畫面清晰、角度符合需求，錄影正常"
+    ],
+    [
+     "廣播及對講",
+     "各區音量正常，對講通話正常"
+    ]
+   ],
+   "vi": {
+    "title": "Phiếu tự kiểm tra thi công hệ thống điện nhẹ",
+    "sub": "Công tác hệ thống điện nhẹ",
+    "items": [
+     [
+      "Vật liệu nhập công trường",
+      "Quy cách dây (như Cat.6), nhãn hiệu đúng phê duyệt"
+     ],
+     [
+      "Đi ống",
+      "Đường kính ống, bán kính uốn theo quy định, không đi chung ống với điện động lực"
+     ],
+     [
+      "Khoảng cách với điện động lực",
+      "Đi riêng, song song cách ≧ 30cm hoặc có vách ngăn"
+     ],
+     [
+      "Kéo dây",
+      "Không kéo quá lực, không xoắn gập, hai đầu chừa đủ chiều dài"
+     ],
+     [
+      "Ghi nhãn dây",
+      "Hai đầu dán nhãn đánh số, khớp với sơ đồ hệ thống"
+     ],
+     [
+      "Vị trí hộp ổ cắm",
+      "Chiều cao, vị trí theo bản vẽ"
+     ],
+     [
+      "Lắp tủ rack",
+      "Cố định chắc chắn, đi dây gọn gàng, tản nhiệt tốt"
+     ],
+     [
+      "Tiếp địa",
+      "Tủ rack và thiết bị được tiếp địa chắc chắn"
+     ],
+     [
+      "Đo kiểm cáp mạng",
+      "Máy đo kiểm tra đạt (sơ đồ đấu dây, chiều dài ≦ 90m) và có lưu biên bản"
+     ],
+     [
+      "Hệ thống điện thoại",
+      "Gọi thử từng máy nhánh bình thường"
+     ],
+     [
+      "Hệ thống camera giám sát",
+      "Hình ảnh rõ nét, góc quay đúng yêu cầu, ghi hình bình thường"
+     ],
+     [
+      "Phát thanh và liên lạc nội bộ",
+      "Âm lượng từng khu bình thường, đàm thoại nội bộ bình thường"
+     ]
+    ]
+   },
+   "hold": [
+    1,
+    8
+   ]
   }
  },
  "viCategories": {
