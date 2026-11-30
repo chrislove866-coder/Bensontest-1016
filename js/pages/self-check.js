@@ -75,6 +75,11 @@
       pvBack: '← 返回填表', pvTitle: n => `預覽：${n}`, pvHint: '顯示目前填寫的內容（含尚未儲存的修改）',
       pvFit: p => `已自動縮小為 ${p}%，可印成一頁`,
       pvLang: '列印語言', print: '🖨 列印', pdf: '⬇ 下載 PDF', pdfBusy: '產生中…',
+      ptHold: '★ 檢驗停留點：合格後才能進行下一步', ptSafety: '● 勞安檢查點：工地安全衛生',
+      ptHoldShort: '檢驗停留點', ptSafetyShort: '勞安檢查點',
+      fixDue: '改善期限', fixDone: '已改善', fixDoneDate: '改善完成', fixLate: '已逾期',
+      defects: n => `⚠ 本工地還有 ${n} 項缺失未改善`, defectsLate: n => `，${n} 項已逾期`,
+      noDue: '未定期限', dueOn: d => `期限 ${d}`, fixedAll: '缺失已改善',
     },
     vi: {
       title: 'Phiếu tự kiểm tra', projectHint: 'Dự án hiện tại (đổi ở menu phía trên)', newForm: '＋ Thêm phiếu',
@@ -118,6 +123,11 @@
       pvBack: '← Quay lại', pvTitle: n => `Xem trước: ${n}`, pvHint: 'Hiển thị nội dung đang điền (kể cả phần chưa lưu)',
       pvFit: p => `Đã tự động thu nhỏ còn ${p}% để in vừa một trang`,
       pvLang: 'Ngôn ngữ in', print: '🖨 In', pdf: '⬇ Tải PDF', pdfBusy: 'Đang tạo…',
+      ptHold: '★ Điểm dừng kiểm tra: đạt mới được làm bước tiếp theo', ptSafety: '● Điểm kiểm tra an toàn vệ sinh lao động',
+      ptHoldShort: 'Điểm dừng kiểm tra', ptSafetyShort: 'Điểm kiểm tra an toàn lao động',
+      fixDue: 'Hạn khắc phục', fixDone: 'Đã khắc phục', fixDoneDate: 'Ngày khắc phục xong', fixLate: 'Quá hạn',
+      defects: n => `⚠ Công trường còn ${n} lỗi chưa khắc phục`, defectsLate: n => `, ${n} lỗi quá hạn`,
+      noDue: 'Chưa có hạn', dueOn: d => `Hạn ${d}`, fixedAll: 'Đã khắc phục lỗi',
     },
   };
   const T = key => UI[state.lang][key];
@@ -182,7 +192,28 @@
   // 不合格數包含自行填寫的「其他檢查項目」；完成度只看範本項目
   const failCount = f => f.marks.filter(m => m === 'x').length + (f.extras || []).filter(x => x.mark === 'x').length;
   const EXTRA_ROWS = 3; // 與 Word 範本相同，預設 3 列空白
-  const blankExtra = () => ({ name: '', std: '', mark: null, note: '' });
+  const blankExtra = () => ({ name: '', std: '', mark: null, note: '', due: '', done: '' });
+  // ★檢驗停留點（合格後才能進行下一步）、●勞安檢查點：範本的 hold、safety（項目序號）；自訂空白表沒有
+  function ptHTML(f, i) {
+    const t = tplOf(f);
+    return ((t.hold || []).includes(i) ? `<span class="sk-pt sk-pt-h" title="${esc(T('ptHoldShort'))}">★</span>` : '') +
+      ((t.safety || []).includes(i) ? `<span class="sk-pt sk-pt-s" title="${esc(T('ptSafetyShort'))}">●</span>` : '');
+  }
+  // 缺失改善追蹤：打 ✕ 的項目可填改善期限、改好後記改善完成日期（done 有日期＝已改善）
+  //   範本項目存在 f.fix {序號: {due, done}}；其他檢查項目存在 extras 每列的 due、done
+  const isLate = x => !!(x.due && !x.done && x.due < today());
+  function openDefects(f) {
+    const out = [];
+    const items = tplText(f).items;
+    f.marks.forEach((m, i) => {
+      const x = (f.fix || {})[i] || {};
+      if (m === 'x' && !x.done) out.push({ key: String(i), name: items[i][0], due: x.due || '' });
+    });
+    (f.extras || []).forEach((x, j) => {
+      if (x.mark === 'x' && !x.done) out.push({ key: 'x' + j, name: x.name || x.std || '', due: x.due || '' });
+    });
+    return out;
+  }
   const isBlankExtra = x => !x.name.trim() && !x.std.trim() && !x.mark && !x.note.trim();
   function statusOf(f) {
     const n = markedCount(f);
@@ -241,10 +272,13 @@
             ${rows.length ? rows.map(f => {
               const s = statusOf(f);
               const fails = failCount(f);
+              const fixed = fails && !openDefects(f).length;
               return `
                 <tr>
                   <td><span class="sk-trade">${esc(catLabel(f.trade))}</span></td>
-                  <td class="sk-name" title="${esc(nameOf(f))}">${esc(listName(f))}${fails ? `<span class="sk-fail-tag">${T('fails')(fails)}</span>` : ''}${
+                  <td class="sk-name" title="${esc(nameOf(f))}">${esc(listName(f))}${fails ? (fixed
+                    ? `<span class="sk-fail-tag sk-fixed-tag">${T('fixedAll')}</span>`
+                    : `<span class="sk-fail-tag">${T('fails')(fails)}</span>`) : ''}${
                     f.location || f.date ? `<small class="sk-m-meta">${esc([f.location, f.date && ymd(f.date)].filter(Boolean).join('・'))}</small>` : ''}</td>
                   <td>${esc(f.location || '—')}</td>
                   <td>${ymd(f.date)}</td>
@@ -257,10 +291,30 @@
       </div>`;
   }
 
+  // 本工地所有未改善的缺失（逾期的排前面），點一下打開那張表並跳到該項目
+  function defectsHTML() {
+    const list = forms().flatMap(f => openDefects(f).map(x => ({ ...x, f })));
+    if (!list.length) return '';
+    list.sort((a, b) => isLate(b) - isLate(a) || (a.due || '9').localeCompare(b.due || '9'));
+    const late = list.filter(isLate).length;
+    return `
+      <div class="sk-defects ${late ? 'has-late' : ''}">
+        <button class="sk-defects-btn" data-act="defects" aria-expanded="${!!state.showDefects}">
+          ${T('defects')(list.length)}${late ? T('defectsLate')(late) : ''}<span>${state.showDefects ? '▲' : '▼'}</span>
+        </button>
+        ${state.showDefects ? `<ul class="sk-defects-list">${list.map(x => `
+          <li><button class="sk-defect ${isLate(x) ? 'is-late' : ''}" data-form="${esc(x.f.id)}" data-goto="${esc(x.key)}">
+            <b>${esc(listName(x.f))}${x.f.location ? `（${esc(x.f.location)}）` : ''}</b>
+            <span class="sk-defect-item">${esc(x.name)}</span>
+            <span class="sk-defect-due">${x.due ? esc(T('dueOn')(ymd(x.due))) : T('noDue')}${isLate(x) ? `・${T('fixLate')}` : ''}</span>
+          </button></li>`).join('')}</ul>` : ''}
+      </div>`;
+  }
+
   function bodyHTML() {
     if (state.error) return `<div class="sk-empty">${esc(state.error)}</div>`;
     if (!state.tpl) return `<div class="sk-empty">${T('loading')}</div>`;
-    return chipsHTML() + tableHTML();
+    return defectsHTML() + chipsHTML() + tableHTML();
   }
 
   /* ---------- 新增檢查表視窗 ---------- */
@@ -367,6 +421,8 @@
         </div>
         <div class="sk-legend">${T('legend')}
           ${MARKS.map(m => `<span class="sk-legend-${m.v === '/' ? 'na' : m.v}">${m.sym} ${T(m.key)}</span>`).join('')}
+          ${(tplOf(d).hold || []).length ? `<em class="sk-pt-h">${T('ptHold')}</em>` : ''}
+          ${(tplOf(d).safety || []).length ? `<em class="sk-pt-s">${T('ptSafety')}</em>` : ''}
         </div>
         <ol class="sk-items">
           ${items.map(([name, std], i) => {
@@ -374,10 +430,10 @@
             const cls = m === 'o' ? 'pass' : m === 'x' ? 'fail' : m === '/' ? 'na' : '';
             const cont = i > 0 && items[i - 1][0] === name; // 同一檢查項目的第 2 條以後標準（Word 合併儲存格）
             return `
-              <li class="sk-item ${cls ? 'is-' + cls : ''} ${cont ? 'is-cont' : ''}">
+              <li class="sk-item ${cls ? 'is-' + cls : ''} ${cont ? 'is-cont' : ''}" data-key="${i}">
                 <div class="sk-item-main">
                   <div class="sk-item-text">
-                    <div class="sk-item-name"><span class="sk-item-no">${i + 1}.</span>${esc(name)}</div>
+                    <div class="sk-item-name"><span class="sk-item-no">${i + 1}.</span>${ptHTML(d, i)}${esc(name)}</div>
                     ${stdHTML(i, std)}
                   </div>
                   <div class="sk-marks" role="group" aria-label="${esc(T('itemAria')(i + 1))}">
@@ -387,11 +443,23 @@
                   </div>
                 </div>
                 <input class="sk-note" data-i="${i}" value="${esc(d.notes[i])}" placeholder="${esc(T('notePh'))}" maxlength="500" />
+                ${m === 'x' ? fixHTML(`data-fi="${i}"`, d.fix[i] || {}) : ''}
               </li>`;
           }).join('')}
         </ol>
         ${extrasHTML(items.length)}
         ${footerHTML()}
+      </div>`;
+  }
+
+  // 不合格項目下方：改善期限、已改善（勾了自動填今天，可再改日期）
+  function fixHTML(attr, x) {
+    return `
+      <div class="sk-fix ${x.done ? 'is-done' : ''} ${isLate(x) ? 'is-late' : ''}">
+        <label>${T('fixDue')}<input type="date" data-fix="due" ${attr} value="${esc(x.due || '')}" /></label>
+        <label class="sk-check"><input type="checkbox" data-fix="toggle" ${attr} ${x.done ? 'checked' : ''} />${T('fixDone')}</label>
+        ${x.done ? `<label>${T('fixDoneDate')}<input type="date" data-fix="done" ${attr} value="${esc(x.done)}" /></label>` : ''}
+        <span class="sk-fix-late" ${isLate(x) ? '' : 'hidden'}>${T('fixLate')}</span>
       </div>`;
   }
 
@@ -453,7 +521,7 @@
             const cls = x.mark === 'o' ? 'pass' : x.mark === 'x' ? 'fail' : x.mark === '/' ? 'na' : '';
             const no = start + j + 1;
             return `
-              <li class="sk-item sk-extra ${cls ? 'is-' + cls : ''}">
+              <li class="sk-item sk-extra ${cls ? 'is-' + cls : ''}" data-key="x${j}">
                 <div class="sk-item-main">
                   <span class="sk-item-no">${no}.</span>
                   <div class="sk-extra-fields">
@@ -470,6 +538,7 @@
                   <input class="sk-note" data-xfield="note" data-xi="${j}" value="${esc(x.note)}" placeholder="${esc(T('notePh'))}" maxlength="500" />
                   <button type="button" class="sk-extra-del" data-act="extra-del" data-xi="${j}" title="${esc(T('extraDel'))}" aria-label="${esc(T('extraDel'))}">✕</button>
                 </div>
+                ${x.mark === 'x' ? fixHTML(`data-fxi="${j}"`, x) : ''}
               </li>`;
           }).join('')}
         </ol>
@@ -569,8 +638,12 @@
       function snapshot(d) {
         const notes = Object.fromEntries(Object.entries(d.notes || {}).filter(([, v]) => String(v).trim()));
         const extras = (d.extras || []).filter(x => !isBlankExtra(x));
-        return JSON.stringify([d.location, d.date, d.contractor, d.sub, d.timing, d.marks, notes, d.review, d.signs, extras, d.std]);
+        return JSON.stringify([d.location, d.date, d.contractor, d.sub, d.timing, d.marks, notes, d.review, d.signs, extras, d.std, fixOf(d)]);
       }
+      // 要儲存的改善追蹤：只留不合格且有填日期的項目
+      const fixOf = d => Object.fromEntries(Object.entries(d.fix || {})
+        .filter(([i, x]) => d.marks[i] === 'x' && (x.due || x.done))
+        .map(([i, x]) => [i, { due: x.due || '', done: x.done || '' }]));
       let openedSnapshot = null;
       const isDirty = () => !!state.draft && snapshot(state.draft) !== openedSnapshot;
       /* --- 確認列：顯示在視窗上方，按鈕選擇後才動作 ---
@@ -679,7 +752,7 @@
       dlg.addEventListener('pointercancel', endStroke);
 
       /* --- 開啟／儲存／清空／刪除 --- */
-      async function open(id) {
+      async function open(id, goto) {
         let f;
         try {
           f = decorate(await store$().getForm(id));
@@ -700,12 +773,20 @@
           extras: [...(f.extras || []).map(x => ({ ...blankExtra(), ...x })),
             ...Array.from({ length: Math.max(0, EXTRA_ROWS - (f.extras || []).length) }, blankExtra)],
           signs: { ...f.signs },
+          fix: Object.fromEntries(Object.entries(f.fix || {}).map(([i, x]) => [i, { ...x }])),
         };
         openedSnapshot = snapshot(state.draft);
         renderDialog();
         dlg.showModal();
         setupPads();
         dlg.querySelector('.sk-dlg-body').scrollTop = 0;
+        // 從「未改善缺失」清單點進來：捲到該項目並閃一下
+        const li = goto != null && dlg.querySelector(`.sk-item[data-key="${goto}"]`);
+        if (li) {
+          li.scrollIntoView({ block: 'center' });
+          li.classList.add('sk-flash');
+          setTimeout(() => li.classList.remove('sk-flash'), 1600);
+        }
       }
 
       async function save(btn) {
@@ -725,7 +806,9 @@
             contractor: d.contractor, sub: d.sub, timing: d.timing,
             marks: d.marks, notes: d.notes, review: d.review, signs: d.signs,
             extras: d.extras.filter(x => !isBlankExtra(x))
-              .map(x => ({ name: x.name.trim(), std: x.std.trim(), mark: x.mark, note: x.note.trim() })),
+              .map(x => ({ name: x.name.trim(), std: x.std.trim(), mark: x.mark, note: x.note.trim(),
+                ...(x.mark === 'x' ? { due: x.due || '', done: x.done || '' } : {}) })),
+            fix: fixOf(d),
             std: stdsOf(d), // 存下當時的管理標準
           };
           const saved = decorate(await store$().saveForm(d.id, body));
@@ -748,7 +831,7 @@
           contractor: '', sub: '', date: today(), timing: [],
           marks: d.marks.map(() => null), notes: {},
           extras: Array.from({ length: EXTRA_ROWS }, blankExtra),
-          review: { status: null, date: '', title: '' }, signs: {},
+          review: { status: null, date: '', title: '' }, signs: {}, fix: {},
         });
         renderDialog();
         dlg.querySelector('.sk-dlg-body').scrollTop = 0;
@@ -833,7 +916,7 @@
           b.disabled = true;
           b.textContent = T('pdfBusy');
           try {
-            await window.SelfCheckPrint.downloadPdf(pvDlg.querySelector('.pp-fit'), pdfName(state.draft));
+            await window.SelfCheckPrint.downloadPdf(pvDlg.querySelector('.pp-doc'), pdfName(state.draft));
           } catch (err) {
             msg.textContent = err.message;
             msg.hidden = false;
@@ -888,10 +971,11 @@
           return;
         }
         if (e.target.closest('[data-act="new"]')) { openNew(); return; }
+        if (e.target.closest('[data-act="defects"]')) { state.showDefects = !state.showDefects; refresh(); return; }
         const tr = e.target.closest('[data-trade]');
         if (tr) { state.trade = tr.dataset.trade; refresh(); return; }
         const fill = e.target.closest('[data-form]');
-        if (fill) open(fill.dataset.form);
+        if (fill) open(fill.dataset.form, fill.dataset.goto);
       });
 
       dlg.addEventListener('click', e => {
@@ -976,6 +1060,22 @@
         else if (t.dataset.timing) {
           d.timing = TIMING.filter(v => v === t.dataset.timing ? t.checked : d.timing.includes(v));
         }
+        else if (t.dataset.fix) {
+          const x = t.dataset.fi != null ? (d.fix[t.dataset.fi] = d.fix[t.dataset.fi] || {}) : d.extras[+t.dataset.fxi];
+          if (t.dataset.fix === 'toggle') {
+            x.done = t.checked ? today() : '';
+            rerenderKeepScroll();
+          } else x[t.dataset.fix] = t.value;
+        }
+      });
+      // 改完日期：只更新「已逾期」提示（不重畫，電腦上逐格輸入日期時才不會跳掉）
+      dlg.addEventListener('change', e => {
+        const t = e.target;
+        if (!t.dataset.fix || t.dataset.fix === 'toggle') return;
+        const x = t.dataset.fi != null ? state.draft.fix[t.dataset.fi] : state.draft.extras[+t.dataset.fxi];
+        const box = t.closest('.sk-fix');
+        box.classList.toggle('is-late', isLate(x));
+        box.querySelector('.sk-fix-late').hidden = !isLate(x);
       });
 
       dlg.addEventListener('close', () => {

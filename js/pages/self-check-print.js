@@ -5,6 +5,7 @@
  *     form：填寫內容（可用草稿，含未儲存的修改）
  *     tpl ：範本 { title, sub, items, vi: { title, sub, items } }
  *     ctx ：{ company, project, lang }   lang：'zh' 中文／'vi' 越南文／'bi' 中越對照
+ *     有不合格項目時，第 2 頁附「缺失改善追蹤表」（.pp-page2；整份外框 .pp-doc，列印、PDF 都用 .pp-doc）
  *   SelfCheckPrint.fitOnePage(scope)          稍微超出一頁（15% 內）時等比例縮小成一頁，回傳比例
  *   SelfCheckPrint.print(paperEl)             只列印這張紙
  *   SelfCheckPrint.downloadPdf(contentEl, filename)  產生 PDF 檔下載（html2pdf.js，內建於 js/vendor）
@@ -54,6 +55,17 @@
          '3. Phiếu này do nhân viên thi công tại hiện trường kiểm tra thực tế, ghi chép đúng sự thật và ký xác nhận.'],
     signManager: ['工地負責人(或工地主任)簽名：', 'Chữ ký người phụ trách công trường (hoặc chỉ huy trưởng): '],
     signWorker: ['現場施工人員（檢查人員）簽名：', 'Chữ ký nhân viên thi công hiện trường (người kiểm tra): '],
+    ptHold: ['檢驗停留點', 'Điểm dừng kiểm tra'],
+    ptSafe: ['勞安檢查點', 'Điểm kiểm tra ATLĐ'],
+    fixTitle: ['缺失改善追蹤表', 'Phiếu theo dõi khắc phục lỗi'],
+    fixForm: ['檢查表', 'Phiếu kiểm tra'],
+    fixNo: ['項次', 'STT'],
+    fixItem: ['缺失項目', 'Hạng mục lỗi'],
+    fixNote: ['缺失情形', 'Tình trạng lỗi'],
+    fixDue: ['改善期限', 'Hạn khắc phục'],
+    fixDone: ['改善完成日期', 'Ngày khắc phục xong'],
+    fixResult: ['複查結果', 'Kết quả kiểm tra lại'],
+    fixHint: ['複查結果：已完成改善註明「○」。', 'Kết quả kiểm tra lại: đã khắc phục xong ghi "○".'],
   };
 
   function paperHTML(form, tpl, ctx) {
@@ -77,6 +89,10 @@
       return lang === 'vi' ? `ngày ${d} tháng ${m} năm ${y}` : `${y} 年 ${m} 月 ${d} 日`;
     }
     const sign = src => (src ? `<img class="pp-sign-img" src="${src}" alt="簽名">` : '<span class="pp-sign-blank"></span>');
+    const shortDate = s => (s ? s.replace(/-/g, '/') : '');
+    // ★檢驗停留點、●勞安檢查點（範本 hold、safety）
+    const HOLD = new Set(tpl.hold || []);
+    const SAFE = new Set(tpl.safety || []);
 
     function itemRows() {
       const rows = [];
@@ -91,9 +107,12 @@
         } else {
           span = 0;
         }
+        // 合併的檢查項目：其中任一條是停留點／勞安點就標在項目名稱前
+        const group = Array.from({ length: span }, (_, k) => i + k);
+        const pt = (group.some(k => HOLD.has(k)) ? '★' : '') + (group.some(k => SAFE.has(k)) ? '●' : '');
         rows.push(`
           <tr class="pp-item">
-            ${span ? `<td class="pp-name" rowspan="${span}">${multi(name, vName)}</td>` : ''}
+            ${span ? `<td class="pp-name" rowspan="${span}">${pt ? `<span class="pp-pt">${pt}</span>` : ''}${multi(name, vName)}</td>` : ''}
             <td>${std || vStd ? multi(std, vStd) : ''}</td>
             <td>${nl(form.notes[i] || '')}</td>
             <td class="pp-mark">${SYMBOL[form.marks[i]] || ''}</td>
@@ -116,12 +135,56 @@
 
     const rv = form.review || {};
     const company = (ctx.company || '').split('').join(' ');
-    // .pp-fit：自動縮成一頁用的外框（見 fitOnePage）
-    return `<div class="pp-fit">
+    // 缺失改善追蹤表（第 2 頁）：列出所有打 ╳ 的項目
+    function fixPage() {
+      const rows = [];
+      tpl.items.forEach(([name, std], i) => {
+        if (form.marks[i] !== 'x') return;
+        const [vName] = vi.items[i] || tpl.items[i];
+        rows.push({ no: i + 1, name: multi(name, vName), std, note: form.notes[i] || '', ...((form.fix || {})[i] || {}) });
+      });
+      (form.extras || []).filter(x => x.mark === 'x').forEach((x, j) => {
+        rows.push({ no: tpl.items.length + j + 1, name: nl(x.name), std: x.std, note: x.note, due: x.due, done: x.done });
+      });
+      if (!rows.length) return '';
+      return `
+      <div class="pp-page2"><div class="pp-content pp-lang-${lang}">
+        <div class="pp-company">${esc(company)}</div>
+        <div class="pp-title">${lb('fixTitle')}</div>
+        <table class="pp-table pp-info pp-fix-info">
+          <colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup>
+          <tr><th>${lb('project')}</th><td colspan="3">${esc(ctx.project)}</td></tr>
+          <tr><th>${lb('fixForm')}</th><td colspan="3">${pick(tpl.title, vi.title)}</td></tr>
+          <tr><th>${lb('location')}</th><td>${esc(form.location)}</td><th>${lb('date')}</th><td>${dateText(form.date)}</td></tr>
+        </table>
+        <table class="pp-table pp-items pp-fix">
+          <colgroup><col style="width:7%"><col style="width:24%"><col style="width:29%"><col style="width:13%"><col style="width:14%"><col style="width:13%"></colgroup>
+          <tr class="pp-head"><th>${lb('fixNo')}</th><th>${lb('fixItem')}</th><th>${lb('fixNote')}</th><th>${lb('fixDue')}</th><th>${lb('fixDone')}</th><th>${lb('fixResult')}</th></tr>
+          ${rows.map(r => `
+          <tr class="pp-item">
+            <td class="pp-name">${r.no}</td>
+            <td>${r.name}</td>
+            <td>${nl(r.note)}</td>
+            <td class="pp-name">${shortDate(r.due)}</td>
+            <td class="pp-name">${shortDate(r.done)}</td>
+            <td class="pp-mark">${r.done ? '○' : ''}</td>
+          </tr>`).join('')}
+          <tr class="pp-block"><td colspan="6"><div>${lb('fixHint')}</div></td></tr>
+        </table>
+        <div class="pp-signs">
+          <div>${lb('signManager')}${sign(form.signs.manager)}</div>
+          <div>${pick('複查人員', 'Người kiểm tra lại')}${lb('sign')}${sign(form.signs.review)}</div>
+        </div>
+      </div></div>`;
+    }
+
+    // .pp-doc：整份（第 1 頁檢查表＋有缺失時第 2 頁追蹤表）；.pp-fit：第 1 頁自動縮成一頁用的外框（見 fitOnePage）
+    return `<div class="pp-doc"><div class="pp-fit">
       <div class="pp-content pp-lang-${lang}">
         <div class="pp-company">${esc(company)}</div>
         <div class="pp-title">${pick(tpl.title, vi.title)}</div>
-        <div class="pp-no">${lb('no')}<span class="pp-no-line"></span></div>
+        <div class="pp-no">${HOLD.size || SAFE.size ? `<span class="pp-pt-legend">${
+          HOLD.size ? `<span>★ ${lb('ptHold')}</span>` : ''}${SAFE.size ? `<span>● ${lb('ptSafe')}</span>` : ''}</span>` : ''}${lb('no')}<span class="pp-no-line"></span></div>
         <table class="pp-table pp-info">
           <colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup>
           <tr><th>${lb('project')}</th><td colspan="3">${esc(ctx.project)}</td></tr>
@@ -160,7 +223,7 @@
           <div>${lb('signManager')}${sign(form.signs.manager)}</div>
           <div>${lb('signWorker')}${sign(form.signs.worker)}</div>
         </div>
-      </div></div>`;
+      </div></div>${fixPage()}</div>`;
   }
 
   /* ---------- 自動縮成一頁 ---------- */
@@ -190,7 +253,7 @@
   function print(paperEl) {
     const root = document.createElement('div');
     root.id = 'skPrintRoot';
-    root.innerHTML = paperEl.querySelector('.pp-fit').outerHTML; // 連同自動縮小的設定一起列印
+    root.innerHTML = paperEl.querySelector('.pp-doc').outerHTML; // 連同自動縮小的設定、第 2 頁一起列印
     document.body.appendChild(root);
     document.body.classList.add('sk-printing');
     const done = () => {

@@ -6,7 +6,8 @@
  *
  * 資料：
  *   forms 表：每份檢查表 { id, project, template, location, date, contractor, sub, timing, marks,
- *             notes, review, signs, extras, std, version, createdAt, updatedAt }
+ *             notes, review, signs, extras, fix, std, version, createdAt, updatedAt }
+ *             fix：不合格項目的改善追蹤 {項目序號: {due 改善期限, done 改善完成日期}}（其他檢查項目的放在 extras 每列的 due、done）
  *             std：儲存時當下的管理標準修改 {項目序號: 文字}（之後工地再改，已填的表不會跟著變）
  *   kv 表   ：projects（工地清單 [{id, name, stds?}]；stds＝這個工地修改過的管理標準 {範本: {項目序號: 文字}}）、
  *             current（目前工地 id）、
@@ -603,7 +604,7 @@
     async saveForm(id, body) {
       const f = await this.getForm(id);
       if (!body.date) throw new Error('請填寫檢查日期');
-      const fields = ['location', 'date', 'contractor', 'sub', 'timing', 'marks', 'notes', 'review', 'signs', 'extras'];
+      const fields = ['location', 'date', 'contractor', 'sub', 'timing', 'marks', 'notes', 'review', 'signs', 'extras', 'fix'];
       fields.forEach(k => { f[k] = body[k]; });
       if (body.std) f.std = body.std;
       f.version += 1;

@@ -96,7 +96,12 @@
       "Chiều dài và phạm vi 1/5L, khoảng cách bằng một nửa khoảng cách ban đầu"
      ]
     ]
-   }
+   },
+   "hold": [
+    2,
+    3,
+    6
+   ]
   },
   "11": {
    "category": "混凝土工程",
@@ -197,7 +202,15 @@
       "Có mặt, đã chuẩn bị"
      ]
     ]
-   }
+   },
+   "hold": [
+    0,
+    1
+   ],
+   "safety": [
+    7,
+    9
+   ]
   },
   "12": {
    "category": "混凝土工程",
@@ -314,7 +327,12 @@
       "1. Sửa bằng vữa xi măng không co ngót\n2. Rỗ tổ ong quá lớn phải ghép lại cốp pha, đổ lại bê tông"
      ]
     ]
-   }
+   },
+   "hold": [
+    1,
+    2,
+    3
+   ]
   },
   "13": {
    "category": "門窗及外牆工程",
@@ -383,7 +401,10 @@
       "Sau khi hoàn thành phải lập tức vệ sinh sạch bề mặt và sơn dặm."
      ]
     ]
-   }
+   },
+   "hold": [
+    1
+   ]
   },
   "14": {
    "category": "假設及基礎工程",
@@ -492,7 +513,21 @@
       "Liên kết cố định chắc chắn"
      ]
     ]
-   }
+   },
+   "safety": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
   },
   "15": {
    "category": "裝修工程",
@@ -609,7 +644,10 @@
       "Độ võng của bất kỳ cấu kiện nào trong hệ treo không được lớn hơn 1/360 nhịp"
      ]
     ]
-   }
+   },
+   "hold": [
+    6
+   ]
   },
   "16": {
    "category": "裝修工程",
@@ -686,7 +724,11 @@
       "Thép tấm 10cm × 1,2mm"
      ]
     ]
-   }
+   },
+   "hold": [
+    6,
+    7
+   ]
   },
   "17": {
    "category": "裝修工程",
@@ -941,7 +983,10 @@
       "Không có hiện tượng bộp rỗng"
      ]
     ]
-   }
+   },
+   "hold": [
+    0
+   ]
   },
   "20": {
    "category": "裝修工程",
@@ -1042,7 +1087,10 @@
       "Phải giữ sạch, tránh nứt, mẻ, vỡ, rỗng hoặc các khuyết tật khác"
      ]
     ]
-   }
+   },
+   "hold": [
+    0
+   ]
   },
   "21": {
    "category": "裝修工程",
@@ -1127,7 +1175,10 @@
       "Phải lập tức vệ sinh bề mặt lát"
      ]
     ]
-   }
+   },
+   "hold": [
+    3
+   ]
   },
   "22": {
    "category": "裝修工程",
@@ -1313,7 +1364,14 @@
       "Phẳng, không biến dạng"
      ]
     ]
-   }
+   },
+   "hold": [
+    4,
+    6
+   ],
+   "safety": [
+    1
+   ]
   },
   "24": {
    "category": "裝修工程",
@@ -1398,7 +1456,11 @@
       "Đường góc trong ngoài phải thẳng"
      ]
     ]
-   }
+   },
+   "hold": [
+    3,
+    7
+   ]
   },
   "25": {
    "category": "裝修工程",
@@ -1515,7 +1577,10 @@
       "Không lồi lõm không đều"
      ]
     ]
-   }
+   },
+   "hold": [
+    5
+   ]
   },
   "26": {
    "category": "門窗及外牆工程",
@@ -1576,7 +1641,11 @@
       "Phẳng, không hư hỏng"
      ]
     ]
-   }
+   },
+   "hold": [
+    0,
+    3
+   ]
   },
   "27": {
    "category": "門窗及外牆工程",
@@ -1677,7 +1746,11 @@
       "Vệ sinh"
      ]
     ]
-   }
+   },
+   "hold": [
+    2,
+    3
+   ]
   },
   "28": {
    "category": "機電設備工程",
@@ -1778,7 +1851,10 @@
       "Lắp ráp chắc chắn"
      ]
     ]
-   }
+   },
+   "hold": [
+    0
+   ]
   },
   "29": {
    "category": "機電設備工程",
@@ -1863,7 +1939,12 @@
       "Bảo vệ"
      ]
     ]
-   }
+   },
+   "hold": [
+    1,
+    4,
+    5
+   ]
   },
   "30": {
    "category": "防水工程",
@@ -1916,7 +1997,10 @@
       "Lớp mặt quét theo quy định của bản vẽ chi tiết thiết kế"
      ]
     ]
-   }
+   },
+   "hold": [
+    1
+   ]
   },
   "31": {
    "category": "防水工程",
@@ -2001,7 +2085,10 @@
       "Ngâm nước 72 giờ, quan sát có rò rỉ không"
      ]
     ]
-   }
+   },
+   "hold": [
+    8
+   ]
   },
   "32": {
    "category": "金屬工程",
@@ -2070,7 +2157,11 @@
       "Mối hàn được mài phẳng"
      ]
     ]
-   }
+   },
+   "hold": [
+    3,
+    5
+   ]
   },
   "33": {
    "category": "金屬工程",
@@ -2123,7 +2214,10 @@
       "Mối hàn được mài phẳng"
      ]
     ]
-   }
+   },
+   "hold": [
+    3
+   ]
   },
   "34": {
    "category": "景觀工程",
@@ -2333,7 +2427,10 @@
       "Sau khi hoàn thành phải vệ sinh sạch sẽ."
      ]
     ]
-   }
+   },
+   "hold": [
+    5
+   ]
   },
   "36": {
    "category": "機電設備工程",
@@ -2426,7 +2523,11 @@
       "Tiếp địa hệ thống phòng viễn thông ≦ 10 ohm"
      ]
     ]
-   }
+   },
+   "hold": [
+    1,
+    2
+   ]
   },
   "37": {
    "category": "機電設備工程",
@@ -2543,7 +2644,11 @@
       "Hộp sắt mạ kẽm dày từ 2,0mm trở lên, hộp inox dày từ 1,2mm trở lên"
      ]
     ]
-   }
+   },
+   "hold": [
+    7,
+    11
+   ]
   },
   "38": {
    "category": "假設及基礎工程",
@@ -2620,7 +2725,15 @@
       "Xung quanh hố đào phải làm rãnh dẫn nước và hố thu nước"
      ]
     ]
-   }
+   },
+   "hold": [
+    0,
+    4
+   ],
+   "safety": [
+    1,
+    5
+   ]
   },
   "01": {
    "category": "假設及基礎工程",
@@ -2705,7 +2818,11 @@
       "Chiều cao bậc=____cm, chiều sâu bậc=____cm\nChiều rộng=____cm, sai số trong phạm vi 10mm"
      ]
     ]
-   }
+   },
+   "hold": [
+    1,
+    2
+   ]
   },
   "02": {
    "category": "模板工程",
@@ -2782,7 +2899,14 @@
       "Có bố trí người túc trực tại hiện trường để theo dõi cốp pha"
      ]
     ]
-   }
+   },
+   "hold": [
+    2,
+    4
+   ],
+   "safety": [
+    5
+   ]
   },
   "03": {
    "category": "模板工程",
@@ -2867,7 +2991,14 @@
       "Cao 6cm, một bên"
      ]
     ]
-   }
+   },
+   "hold": [
+    3,
+    5
+   ],
+   "safety": [
+    7
+   ]
   },
   "04": {
    "category": "模板工程",
@@ -2968,7 +3099,16 @@
       "Sạch sẽ, không có vật lạ"
      ]
     ]
-   }
+   },
+   "hold": [
+    3,
+    4
+   ],
+   "safety": [
+    6,
+    7,
+    8
+   ]
   },
   "05": {
    "category": "模板工程",
@@ -3077,7 +3217,16 @@
       "Chiều cao tầng trên 3,6m phải gia cố bằng thanh giằng ngang"
      ]
     ]
-   }
+   },
+   "hold": [
+    2
+   ],
+   "safety": [
+    5,
+    8,
+    10,
+    11
+   ]
   },
   "06": {
    "category": "模板工程",
@@ -3122,7 +3271,10 @@
       "Nếu có rỗ tổ ong phải sửa bằng bê tông không co ngót"
      ]
     ]
-   }
+   },
+   "hold": [
+    0
+   ]
   },
   "07": {
    "category": "鋼筋工程",
@@ -3207,7 +3359,12 @@
       "Phải có nắp chụp bảo vệ"
      ]
     ]
-   }
+   },
+   "hold": [
+    0,
+    1,
+    5
+   ]
   },
   "08": {
    "category": "鋼筋工程",
@@ -3276,7 +3433,11 @@
       "Cốt thép không bị cắt và lỗ mở ≦ 10cm (bao gồm 10cm) thì không cần bổ sung\nLỗ mở từ 10～30cm bổ sung 2 thanh chéo 45° cùng số hiệu dài ≧ 50cm\nLỗ mở ≧ 30cm thì gia cường theo quy định gia cường lỗ mở"
      ]
     ]
-   }
+   },
+   "hold": [
+    0,
+    3
+   ]
   },
   "09": {
    "category": "鋼筋工程",
@@ -3329,7 +3490,12 @@
       "Dầm 4cm, tiếp xúc với đất và nước 7,5cm"
      ]
     ]
-   }
+   },
+   "hold": [
+    0,
+    3,
+    4
+   ]
   },
   "39": {
    "category": "假設及基礎工程",
@@ -3438,7 +3604,12 @@
       "Vị trí, số lượng theo bản vẽ điện nước, cố định chắc chắn"
      ]
     ]
-   }
+   },
+   "hold": [
+    0,
+    5,
+    6
+   ]
   },
   "40": {
    "category": "假設及基礎工程",
@@ -3547,7 +3718,11 @@
       "Phẳng, không có lún, nứt rõ rệt"
      ]
     ]
-   }
+   },
+   "hold": [
+    0,
+    6
+   ]
   },
   "41": {
    "category": "模板工程",
@@ -3656,7 +3831,14 @@
       "Sạch sẽ, không có vật lạ, chất chống dính quét đều"
      ]
     ]
-   }
+   },
+   "hold": [
+    3,
+    4
+   ],
+   "safety": [
+    6
+   ]
   },
   "42": {
    "category": "鋼筋工程",
@@ -3757,7 +3939,12 @@
       "Không dính dầu mỡ, bùn đất và gỉ bề mặt"
      ]
     ]
-   }
+   },
+   "hold": [
+    1,
+    3,
+    7
+   ]
   },
   "43": {
    "category": "機電設備工程",
@@ -3866,7 +4053,10 @@
       "Bảo ôn ống nước nóng theo bản vẽ thiết kế, ghi rõ công dụng và chiều dòng chảy trên đường ống"
      ]
     ]
-   }
+   },
+   "hold": [
+    9
+   ]
   },
   "44": {
    "category": "機電設備工程",
@@ -3975,7 +4165,11 @@
       "Trong thi công bịt kín miệng ống, tránh vật lạ lọt vào"
      ]
     ]
-   }
+   },
+   "hold": [
+    2,
+    9
+   ]
   },
   "45": {
    "category": "機電設備工程",
@@ -4084,7 +4278,10 @@
       "Ghi trị số đo thực tế cho từng mạch ____ MΩ"
      ]
     ]
-   }
+   },
+   "hold": [
+    10
+   ]
   },
   "46": {
    "category": "假設及基礎工程",
@@ -4169,7 +4366,11 @@
       "Đúng bản vẽ"
      ]
     ]
-   }
+   },
+   "hold": [
+    2,
+    4
+   ]
   },
   "47": {
    "category": "假設及基礎工程",
@@ -4238,7 +4439,14 @@
       "Lắp đặt theo quy định an toàn lao động"
      ]
     ]
-   }
+   },
+   "hold": [
+    3
+   ],
+   "safety": [
+    5,
+    6
+   ]
   },
   "48": {
    "category": "假設及基礎工程",
@@ -4339,7 +4547,14 @@
       "Quản lý theo giá trị cảnh báo quan trắc"
      ]
     ]
-   }
+   },
+   "hold": [
+    4,
+    6
+   ],
+   "safety": [
+    10
+   ]
   }
  },
  "viCategories": {

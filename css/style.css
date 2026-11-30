@@ -789,6 +789,19 @@ button { font: inherit; cursor: pointer; }
   .sk-m-meta { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); white-space: normal; }
 }
 .sk-fail-tag { margin-left: 8px; padding: 1px 7px; font-size: 12px; color: var(--sk-fail); background: #fdecec; border-radius: 10px; }
+.sk-fixed-tag { color: #1d7a2a; background: #e8f7ea; }
+/* 清單上方：本工地未改善的缺失 */
+.sk-defects { margin-top: 12px; border: 1px solid #f3e3a1; border-radius: 8px; background: #fffbea; overflow: hidden; }
+.sk-defects.has-late { border-color: #f6c4c4; background: #fff5f5; }
+.sk-defects-btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 700; color: #92400e; text-align: left; background: none; border: 0; cursor: pointer; }
+.sk-defects.has-late .sk-defects-btn { color: #b91c1c; }
+.sk-defects-list { list-style: none; margin: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+.sk-defect { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; padding: 8px 10px; font: inherit; font-size: 13px; color: var(--text); text-align: left; background: #fff; border: 1px solid #e6e8eb; border-radius: 6px; cursor: pointer; }
+.sk-defect b { font-size: 14px; }
+.sk-defect-item { flex: 1; min-width: 8em; }
+.sk-defect-due { color: var(--muted); white-space: nowrap; }
+.sk-defect.is-late { border-color: #f6c4c4; }
+.sk-defect.is-late .sk-defect-due { color: var(--sk-fail); font-weight: 700; }
 .sk-status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
 .sk-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
 .sk-status-done  { --c: var(--sk-pass); }
@@ -939,6 +952,20 @@ button { font: inherit; cursor: pointer; }
   background: #fff; border: 1px dashed #d9dde4; border-radius: 6px;
 }
 .sk-item.is-fail .sk-note { border: 1px solid #f6c4c4; }
+/* ★檢驗停留點、●勞安檢查點 */
+.sk-pt { margin-right: 4px; font-size: 14px; }
+.sk-pt-h { color: #c2410c; }
+.sk-pt-s { color: #0369a1; }
+.sk-legend em { font-style: normal; font-weight: 700; }
+/* 不合格項目的改善追蹤 */
+.sk-fix { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; padding: 8px 10px; background: #fff; border: 1px solid #f6c4c4; border-radius: 6px; }
+.sk-fix > label:not(.sk-check) { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.sk-fix input[type="date"] { padding: 4px 8px; font: inherit; font-size: 16px; color: var(--text); border: 1px solid #d9dde4; border-radius: 6px; } /* 16px：iPhone 點進去才不會自動放大畫面 */
+.sk-fix.is-done { border-color: #c6e9c9; background: #f3fbf3; }
+.sk-fix.is-late { border-color: var(--sk-fail); }
+.sk-fix-late { padding: 1px 8px; font-size: 12px; font-weight: 700; color: #fff; background: var(--sk-fail); border-radius: 10px; }
+.sk-item.sk-flash { animation: sk-flash 1.6s ease-out; }
+@keyframes sk-flash { 0%, 40% { box-shadow: 0 0 0 3px #fbbf24; } 100% { box-shadow: 0 0 0 0 transparent; } }
 
 /* 填表視窗：缺失複查、備註、簽名 */
 .sk-section { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #fff; border: 1px solid #e6e8eb; border-radius: 8px; }
@@ -1013,7 +1040,7 @@ button { font: inherit; cursor: pointer; }
 .sk-pv-wrap { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 20px 12px 40px; }
 /* 紙張內一律不讓瀏覽器自動調整字級（較舊的 iOS 需要 none 才完全關閉）
    .pp-fit：產生 PDF 時 html2pdf 會把紙張複製到 .sk-paper 外面，也要關閉，否則 iPhone 會放大字、右邊被切掉 */
-.sk-paper, .sk-paper *, .pp-fit, .pp-fit *, #skPrintRoot, #skPrintRoot * { -webkit-text-size-adjust: none !important; text-size-adjust: none !important; }
+.sk-paper, .sk-paper *, .pp-doc, .pp-doc *, .pp-fit, .pp-fit *, #skPrintRoot, #skPrintRoot * { -webkit-text-size-adjust: none !important; text-size-adjust: none !important; }
 /* 產生 PDF 時 html2pdf 會把紙張放進自己的外框並「置中」；iPhone 上量位置與拍照的畫面寬度不同，
    置中的位移會讓整張往右偏、右邊被切掉，所以固定貼齊左邊 */
 .html2pdf__container { left: 0 !important; right: auto !important; margin: 0 !important; }
@@ -1059,6 +1086,15 @@ button { font: inherit; cursor: pointer; }
 .pp-signs > div { display: flex; align-items: center; }
 .pp-sign-img { height: 15mm; max-width: 45mm; object-fit: contain; vertical-align: middle; }
 .pp-sign-blank { display: inline-block; width: 35mm; height: 12mm; }
+.pp-pt { margin-right: 2px; }
+/* ★●說明放在「編號」同一行左邊，不多佔高度 */
+.pp-pt-legend { float: left; font-size: 9pt; }
+.pp-pt-legend > span { margin-right: 12px; }
+.pp-pt-legend .pp-vi { display: inline; margin-left: 3px; font-size: 7.5pt; }
+/* 第 2 頁：缺失改善追蹤表（列印、PDF 換新頁；預覽時以虛線分隔） */
+.pp-page2 { break-before: page; page-break-before: always; }
+.sk-paper .pp-page2 { margin: 12mm -10mm 0; padding: 12mm 10mm 0; border-top: 2px dashed #9ca3af; }
+.pp-fix td { height: 12mm; }
 
 /* 列印：只印預覽的那張紙（由 SelfCheckPrint.print 放到 #skPrintRoot） */
 #skPrintRoot { display: none; }
