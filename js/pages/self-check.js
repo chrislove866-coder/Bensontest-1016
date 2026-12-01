@@ -691,7 +691,7 @@
             store$().listForms(),
           ]);
           state.tpl = tpl;
-          state.forms = list.map(decorate);
+          state.forms = list.filter(f => tpl.templates[f.template]).map(decorate); // 已移除的範本（例如 34 植栽、49 併入 23）不顯示
           sortForms();
           state.error = null;
         } catch (e) {

@@ -1,6 +1,6 @@
 /*! © 2026 周柏駪 版權所有 All rights reserved. 未經書面同意，不得重製、改作或散布。 */
 /**
- * 看圖說：機電、防水、景觀（28／29 電梯、30／31 防水、34 植栽、35 景觀照明、36 接地、37 RC 水電配管、43 給水試壓、44 排水試水、45 配線及絕緣電阻）
+ * 看圖說：機電、防水、景觀（28／29 電梯、30／31 防水、35 景觀照明、36 接地、37 RC 水電配管、43 給水試壓、44 排水試水、45 配線及絕緣電阻）
  * 畫圖工具來自 self-check-guides.js 的 window.SK_GD
  */
 (function () {
@@ -77,24 +77,6 @@
     6: g(cleanPic(), '潑濺到牆面、管件的防水材要清除乾淨。', 'Vật liệu chống thấm bắn ra tường, ống phải làm sạch.'),
     7: g(wp(rect(20, 116, 360, 12, 'gd-mortar') + t(200, 100, '面層保護（砂漿、保護板）', 'gd-r')), '防水層完成後要做面層保護（砂漿或保護板），避免後續施工刺破。', 'Lớp chống thấm xong phải làm lớp bảo vệ (vữa hoặc tấm bảo vệ), tránh thi công sau làm thủng.'),
     8: g(bath(rect(66, 160, 268, 44, 'gd-water-fill') + t(200, 120, '放水 72 小時，樓下檢查有無漏水', 'gd-r')), '試水：放水（例 5cm 深）72 小時，到樓下檢查有沒有滲漏，有就修補後重試。', 'Thử nước: ngâm nước (ví dụ sâu 5cm) 72 giờ, xuống tầng dưới kiểm tra có thấm không, có thì sửa rồi thử lại.'),
-  };
-
-  /* ---------- 34 植栽 ---------- */
-  const tree = (x = 200, extra = '') => `<rect x="20" y="170" width="360" height="60" class="gd-soil"/>` + `<path d="M${x - 40} 170 Q${x} 230 ${x + 40} 170" class="gd-topsoil"/>` +
-    line(x, 170, x, 80, 'gd-trunk') + `<circle cx="${x}" cy="70" r="40" class="gd-leaf"/>` + extra;
-  const G34 = {
-    0: g(svg(tree() + t(320, 200, '客土＋肥料', 'gd-r')), '喬木植穴換客土並拌入肥料，植穴大小依規範（約根球 1.5～2 倍）。', 'Hố trồng cây thân gỗ thay đất mới trộn phân, kích thước hố theo quy phạm (khoảng 1,5–2 lần bầu rễ).'),
-    1: g(svg(tree() + line(200, 230, 200, 240, 'gd-axis') + t(320, 120, '位置依圖', 'gd-r')), '種植位置依植栽配置圖放樣。', 'Vị trí trồng định vị theo bản vẽ bố trí cây.'),
-    2: g(svg(tree(200, line(150, 170, 200, 110, 'gd-stake') + line(250, 170, 200, 110, 'gd-stake') + line(160, 170, 160, 110, 'gd-stake')) + t(320, 120, '支柱固定', 'gd-r')), '設支柱（三腳或四腳）固定樹幹，綁縛處加墊材避免磨傷樹皮。', 'Dựng cọc chống (ba hoặc bốn chân) cố định thân cây, chỗ buộc lót đệm tránh trầy vỏ.'),
-    3: g(svg(tree(200, `<path d="M300 40 l0 30" class="gd-water-l"/>`) + t(320, 110, '定植後澆水養護', 'gd-r')), '定植後充分澆水，依養護計畫定期澆水、修剪、施肥。', 'Sau khi trồng tưới đẫm nước, định kỳ tưới, tỉa, bón phân theo kế hoạch chăm sóc.'),
-    4: g(svg(`<rect x="20" y="150" width="360" height="80" class="gd-soil"/>` + line(20, 150, 380, 150, 'gd-floor') + t(200, 120, '整地：清除石塊、雜草，鬆土整平', 'gd-r')), '灌木種植前整地：清除石塊、雜草，鬆土整平。', 'Trước khi trồng cây bụi làm đất: dọn đá, cỏ dại, xới tơi san phẳng.'),
-    5: g(svg(`<rect x="20" y="170" width="360" height="60" class="gd-soil"/>` + [80, 130, 180, 230, 280, 330].map(x => `<circle cx="${x}" cy="155" r="22" class="gd-leaf"/>`).join('') + t(200, 110, '位置、間距依圖', 'gd-r')), '灌木種植位置、株距依圖。', 'Vị trí, khoảng cách trồng cây bụi theo bản vẽ.'),
-    6: g(svg(`<rect x="20" y="170" width="360" height="60" class="gd-soil"/>` + [100, 200, 300].map(x => `<circle cx="${x}" cy="155" r="22" class="gd-leaf"/>` + `<path d="M${x} 90 l0 30" class="gd-water-l"/>`).join('') + t(200, 70, '種植後充分澆水', 'gd-r')), '種植後充分澆水，之後依天氣定期澆水。', 'Sau khi trồng tưới đẫm, sau đó tưới định kỳ tùy thời tiết.'),
-    7: g(svg(`<rect x="20" y="150" width="360" height="80" class="gd-soil"/>` + rect(20, 150, 360, 25, 'gd-topsoil-r') + t(200, 120, '客土＋肥料', 'gd-r')), '灌木區鋪客土並拌入肥料。', 'Khu cây bụi rải đất mới trộn phân.'),
-    8: g(svg(`<rect x="20" y="150" width="360" height="80" class="gd-soil"/>` + t(200, 120, '草皮舖植前鬆土', 'gd-r')), '草皮舖植前先鬆土、整平。', 'Trước khi trải cỏ xới tơi, san phẳng đất.'),
-    9: g(svg(`<rect x="20" y="160" width="360" height="70" class="gd-soil"/>` + [0, 1, 2, 3, 4, 5, 6, 7].map(i => rect(22 + i * 45, 148, 42, 12, 'gd-grass')).join('') + t(200, 120, '位置、範圍依圖，接縫密合', 'gd-r')), '草皮舖植位置、範圍依圖，塊與塊接縫密合。', 'Vị trí, phạm vi trải cỏ theo bản vẽ, mép các tấm khít nhau.'),
-    10: g(svg(`<rect x="20" y="160" width="360" height="70" class="gd-soil"/>` + rect(20, 140, 360, 20, 'gd-topsoil-r') + t(200, 120, '客土＋肥料', 'gd-r')), '草皮下鋪客土並拌入肥料。', 'Dưới thảm cỏ rải đất mới trộn phân.'),
-    11: g(cleanPic(), '完工後清除廢土、包材、垃圾，清潔乾淨。', 'Hoàn công dọn đất thừa, bao bì, rác, làm sạch.'),
   };
 
   /* ---------- 35 景觀照明 ---------- */
@@ -228,5 +210,5 @@
       '逐迴路量測並記錄實測值（MΩ），紀錄附在表上。', 'Đo và ghi giá trị thực đo (MΩ) từng mạch, biên bản đính kèm phiếu.'),
   };
 
-  Object.assign(window.SK_GUIDES, { '28': G28, '29': G29, '30': G30, '31': G31, '34': G34, '35': G35, '36': G36, '37': G37, '43': G43, '44': G44, '45': G45 });
+  Object.assign(window.SK_GUIDES, { '28': G28, '29': G29, '30': G30, '31': G31, '35': G35, '36': G36, '37': G37, '43': G43, '44': G44, '45': G45 });
 })();
