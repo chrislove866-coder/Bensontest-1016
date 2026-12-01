@@ -7,7 +7,8 @@
  * 資料：
  *   forms 表：每份檢查表 { id, project, template, location, date, contractor, sub, timing, marks,
  *             notes, review, signs, extras, fix, std, version, createdAt, updatedAt }
- *             fix：不合格項目的改善追蹤 {項目序號: {due 改善期限, done 改善完成日期}}（其他檢查項目的放在 extras 每列的 due、done）
+ *             fix：不合格項目的改善追蹤 {項目序號: {due 改善期限, done 改善完成日期, ph 改善照片}}（其他檢查項目的放在 extras 每列的 due、done、ph）
+ *             ph：{b 改善前, m 改善中, a 改善後: [{f 照片 id, d 日期}]}，照片檔放在 files 表（F 開頭，與主網站 selfcheck.py clean_photos 相同）
  *             std：儲存時當下的管理標準修改 {項目序號: 文字}（之後工地再改，已填的表不會跟著變）
  *   kv 表   ：projects（工地清單 [{id, name, stds?}]；stds＝這個工地修改過的管理標準 {範本: {項目序號: 文字}}）、
  *             current（目前工地 id）、
@@ -123,11 +124,11 @@
   }
   async function deleteTemplate(id) {
     if (!custom[id]) throw new Error('內建範本不能刪除');
-    const ids = (await allForms()).filter(f => f.template === id).map(f => f.id);
+    const gone = (await allForms()).filter(f => f.template === id);
     const { [id]: _, ...rest } = custom;
     custom = rest;
-    await tx(['forms', 'kv'], 'readwrite', t => {
-      ids.forEach(fid => t.objectStore('forms').delete(fid));
+    await tx(['forms', 'kv', 'files'], 'readwrite', t => {
+      gone.forEach(f => { t.objectStore('forms').delete(f.id); formPhotos(f).forEach(x => t.objectStore('files').delete(x)); });
       t.objectStore('kv').put({ key: 'customTemplates', value: custom });
     });
   }
@@ -216,12 +217,12 @@
   }
   async function deleteProject(id) {
     if (projects.length === 1) throw new Error('至少要保留一個工地');
-    const ids = (await formsOf(id)).map(f => f.id);
+    const gone = await formsOf(id);
     const { sheets, pins, overlays } = await plansOf(id);
     const ovLeft = (await allOverlays()).filter(o => o.project !== id);
     projects = projects.filter(p => p.id !== id);
     await tx(['forms', 'kv', 'sheets', 'pins', 'files'], 'readwrite', t => {
-      ids.forEach(fid => t.objectStore('forms').delete(fid));
+      gone.forEach(f => { t.objectStore('forms').delete(f.id); formPhotos(f).forEach(x => t.objectStore('files').delete(x)); });
       t.objectStore('kv').put({ key: 'projects', value: projects });
       sheets.forEach(x => { t.objectStore('sheets').delete(x.id); t.objectStore('files').delete(x.id); });
       pins.forEach(x => { t.objectStore('pins').delete(x.id); pinFiles(x).forEach(f => t.objectStore('files').delete(f)); });
@@ -587,6 +588,37 @@
     userName: () => { try { return localStorage.getItem('plan-by') || ''; } catch (e) { return ''; } },
   };
 
+  /* ---------- 缺失改善照片（改善前、中、後） ---------- */
+  const PHOTO_STAGES = ['b', 'm', 'a'];
+  const formPhotos = f => [...Object.values(f.fix || {}), ...(f.extras || [])]
+    .flatMap(r => PHOTO_STAGES.flatMap(k => ((r && r.ph) || {})[k] || []).map(x => x.f));
+  function cleanPhotos(ph) {
+    if (!ph || typeof ph !== 'object') return null;
+    const out = {};
+    PHOTO_STAGES.forEach(k => {
+      const rows = (Array.isArray(ph[k]) ? ph[k] : []).filter(x => x && /^F[0-9a-f]{16}$/.test(x.f)).slice(0, 2)
+        .map(x => ({ f: x.f, d: /^\d{4}-\d{2}-\d{2}$/.test(x.d) ? x.d : '' }));
+      if (rows.length) out[k] = rows;
+    });
+    return Object.keys(out).length ? out : null;
+  }
+  // 儲存前整理：照片只留在不合格的項目上
+  function cleanFixPhotos(body) {
+    const fix = {};
+    Object.entries(body.fix || {}).forEach(([i, x]) => {
+      if (body.marks[i] !== 'x') return;
+      const ph = cleanPhotos(x.ph);
+      const row = { ...(x.due ? { due: x.due } : {}), ...(x.done ? { done: x.done } : {}), ...(ph ? { ph } : {}) };
+      if (Object.keys(row).length) fix[i] = row;
+    });
+    const extras = (body.extras || []).map(x => {
+      const { ph, ...rest } = x;
+      const c = x.mark === 'x' ? cleanPhotos(ph) : null;
+      return c ? { ...rest, ph: c } : rest;
+    });
+    return { fix, extras };
+  }
+
   /* ---------- 與主網站相同介面的 SK_STORE ---------- */
   window.SK_STORE = {
     templates,
@@ -604,12 +636,18 @@
     async saveForm(id, body) {
       const f = await this.getForm(id);
       if (!body.date) throw new Error('請填寫檢查日期');
-      const fields = ['location', 'date', 'contractor', 'sub', 'timing', 'marks', 'notes', 'review', 'signs', 'extras', 'fix'];
+      const before = formPhotos(f);
+      const fields = ['location', 'date', 'contractor', 'sub', 'timing', 'marks', 'notes', 'review', 'signs'];
       fields.forEach(k => { f[k] = body[k]; });
+      Object.assign(f, cleanFixPhotos(body));
       if (body.std) f.std = body.std;
       f.version += 1;
       f.updatedAt = now();
-      await tx(['forms'], 'readwrite', t => { t.objectStore('forms').put(f); });
+      const keep = new Set(formPhotos(f));
+      await tx(['forms', 'files'], 'readwrite', t => {
+        t.objectStore('forms').put(f);
+        before.filter(x => !keep.has(x)).forEach(x => t.objectStore('files').delete(x)); // 刪掉的改善照片
+      });
       return f;
     },
     async createForm({ template, location }) {
@@ -619,7 +657,15 @@
       await tx(['forms'], 'readwrite', t => { t.objectStore('forms').put(f); });
       return f;
     },
-    deleteForm: id => tx(['forms'], 'readwrite', t => { t.objectStore('forms').delete(id); }),
+    async deleteForm(id) {
+      const f = await getOne('forms', id);
+      await tx(['forms', 'files'], 'readwrite', t => {
+        t.objectStore('forms').delete(id);
+        if (f) formPhotos(f).forEach(x => t.objectStore('files').delete(x));
+      });
+    },
+    addPhoto: blob => putFile('F', blob), // 缺失改善照片
+    fileURL,
     canDelete: () => true,
     projectName: () => (projects.find(p => p.id === current) || {}).name || '',
     companyName: () => company,

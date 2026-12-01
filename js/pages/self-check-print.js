@@ -6,6 +6,7 @@
  *     tpl ：範本 { title, sub, items, vi: { title, sub, items } }
  *     ctx ：{ company, project, lang }   lang：'zh' 中文／'vi' 越南文／'bi' 中越對照
  *     有不合格項目時，第 2 頁附「缺失改善追蹤表」（.pp-page2；整份外框 .pp-doc，列印、PDF 都用 .pp-doc）
+ *     有改善照片時，再附「缺失改善照片紀錄表」（每頁 3 項：改善前／中／後），照片網址由 ctx.photoURL(照片) 提供
  *   SelfCheckPrint.fitOnePage(scope)          稍微超出一頁（15% 內）時等比例縮小成一頁，回傳比例
  *   SelfCheckPrint.print(paperEl)             只列印這張紙
  *   SelfCheckPrint.downloadPdf(contentEl, filename)  產生 PDF 檔下載（html2pdf.js，內建於 js/vendor）
@@ -66,7 +67,14 @@
     fixDone: ['改善完成日期', 'Ngày khắc phục xong'],
     fixResult: ['複查結果', 'Kết quả kiểm tra lại'],
     fixHint: ['複查結果：已完成改善註明「○」。', 'Kết quả kiểm tra lại: đã khắc phục xong ghi "○".'],
+    phTitle: ['缺失改善照片紀錄表', 'Bảng ảnh khắc phục lỗi'],
+    phB: ['改善前', 'Trước khắc phục'],
+    phM: ['改善中', 'Đang khắc phục'],
+    phA: ['改善後', 'Sau khắc phục'],
+    phNone: ['（未拍照）', '(chưa có ảnh)'],
+    phPage: ['頁次', 'Trang'],
   };
+  const PH_PER_PAGE = 3; // 每頁 3 項缺失
 
   function paperHTML(form, tpl, ctx) {
     const lang = ctx.lang || 'zh';
@@ -178,6 +186,52 @@
       </div></div>`;
     }
 
+    // 缺失改善照片紀錄表：所有打 ╳ 的項目（沒拍的格子顯示「未拍照」），每頁 3 項；整份都沒照片就不附
+    function photoPages() {
+      const rows = [];
+      tpl.items.forEach(([name], i) => {
+        if (form.marks[i] !== 'x') return;
+        const [vName] = vi.items[i] || tpl.items[i];
+        rows.push({ no: i + 1, name: multi(name, vName), note: form.notes[i] || '', ph: ((form.fix || {})[i] || {}).ph || {} });
+      });
+      (form.extras || []).filter(x => x.mark === 'x').forEach((x, j) => {
+        rows.push({ no: tpl.items.length + j + 1, name: nl(x.name), note: x.note, ph: x.ph || {} });
+      });
+      if (!rows.some(r => ['b', 'm', 'a'].some(k => (r.ph[k] || []).length))) return '';
+      const url = x => (ctx.photoURL ? ctx.photoURL(x) : '');
+      // 照片用 max-width／max-height 自動等比例縮小（PDF 用的 html2canvas 不支援 object-fit、背景圖）
+      const cell = list => (list && list.length ? `<div class="pp-ph-box pp-ph-n${list.length}">${list.map(x => `
+        <div class="pp-ph-frame"><img class="pp-ph-img" src="${esc(url(x))}" alt=""></div>
+        <div class="pp-ph-date">${shortDate(x.d)}</div>`).join('')}</div>` : `<div class="pp-ph-none">${lb('phNone')}</div>`);
+      const pages = [];
+      for (let k = 0; k < rows.length; k += PH_PER_PAGE) pages.push(rows.slice(k, k + PH_PER_PAGE));
+      return pages.map((list, p) => `
+      <div class="pp-page2 pp-ph-page"><div class="pp-content pp-lang-${lang}">
+        <div class="pp-company">${esc(company)}</div>
+        <div class="pp-title">${lb('phTitle')}</div>
+        ${pages.length > 1 ? `<div class="pp-no">${lb('phPage')} ${p + 1} / ${pages.length}</div>` : ''}
+        <table class="pp-table pp-info pp-fix-info">
+          <colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup>
+          <tr><th>${lb('project')}</th><td colspan="3">${esc(ctx.project)}</td></tr>
+          <tr><th>${lb('fixForm')}</th><td colspan="3">${pick(tpl.title, vi.title)}</td></tr>
+          <tr><th>${lb('location')}</th><td>${esc(form.location)}</td><th>${lb('date')}</th><td>${dateText(form.date)}</td></tr>
+        </table>
+        <table class="pp-table pp-items pp-ph">
+          <colgroup><col style="width:16%"><col style="width:28%"><col style="width:28%"><col style="width:28%"></colgroup>
+          <tr class="pp-head"><th>${lb('fixItem')}</th><th>${lb('phB')}</th><th>${lb('phM')}</th><th>${lb('phA')}</th></tr>
+          ${list.map(r => `
+          <tr class="pp-item">
+            <td class="pp-ph-name"><b>${r.no}.</b> ${r.name}${r.note ? `<div class="pp-ph-note">${nl(r.note)}</div>` : ''}</td>
+            <td>${cell(r.ph.b)}</td><td>${cell(r.ph.m)}</td><td>${cell(r.ph.a)}</td>
+          </tr>`).join('')}
+        </table>
+        <div class="pp-signs">
+          <div>${lb('signManager')}${sign(form.signs.manager)}</div>
+          <div>${pick('複查人員', 'Người kiểm tra lại')}${lb('sign')}${sign(form.signs.review)}</div>
+        </div>
+      </div></div>`).join('');
+    }
+
     // .pp-doc：整份（第 1 頁檢查表＋有缺失時第 2 頁追蹤表）；.pp-fit：第 1 頁自動縮成一頁用的外框（見 fitOnePage）
     return `<div class="pp-doc"><div class="pp-fit">
       <div class="pp-content pp-lang-${lang}">
@@ -223,7 +277,7 @@
           <div>${lb('signManager')}${sign(form.signs.manager)}</div>
           <div>${lb('signWorker')}${sign(form.signs.worker)}</div>
         </div>
-      </div></div>${fixPage()}</div>`;
+      </div></div>${fixPage()}${photoPages()}</div>`;
   }
 
   /* ---------- 自動縮成一頁 ---------- */
@@ -287,7 +341,8 @@
       filename,
       image: { type: 'jpeg', quality: 0.95 },
       // 手機螢幕比 A4 窄：拍照時假裝螢幕夠寬、不帶捲動位置，否則 iPhone 會把右邊切掉、分頁位置跑掉
-      html2canvas: { scale: 2, backgroundColor: '#ffffff', windowWidth: Math.max(window.innerWidth, 1024), scrollX: 0, scrollY: 0 },
+      // allowTaint：離線版照片是 blob: 網址，html2canvas 預設會當成外站圖片而不畫（同網站的圖不會真的污染畫布）
+      html2canvas: { scale: 2, allowTaint: true, backgroundColor: '#ffffff', windowWidth: Math.max(window.innerWidth, 1024), scrollX: 0, scrollY: 0 },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.pp-signs'] },
     }).from(contentEl).save();

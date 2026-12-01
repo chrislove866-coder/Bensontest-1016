@@ -29,6 +29,7 @@
   };
   const state = {
     trade: 'all', openId: null, draft: null, tpl: null, forms: [], error: null,
+    phUrls: {}, // 改善照片 id → 顯示用網址
     lang: store.get(LANG_KEY, 'zh') === 'vi' ? 'vi' : 'zh',
   };
 
@@ -80,6 +81,9 @@
       fixDue: '改善期限', fixDone: '已改善', fixDoneDate: '改善完成', fixLate: '已逾期',
       defects: n => `⚠ 本工地還有 ${n} 項缺失未改善`, defectsLate: n => `，${n} 項已逾期`,
       noDue: '未定期限', dueOn: d => `期限 ${d}`, fixedAll: '缺失已改善',
+      phB: '改善前', phM: '改善中', phA: '改善後', phAdd: '拍照或選照片', phDel: '刪除照片',
+      phBusy: '照片處理中…', phUpload: '上傳照片中…', phBad: '無法讀取這張照片，請改用一般 JPG 照片',
+      phNeedAfter: '建議補拍改善後照片',
     },
     vi: {
       title: 'Phiếu tự kiểm tra', projectHint: 'Dự án hiện tại (đổi ở menu phía trên)', newForm: '＋ Thêm phiếu',
@@ -128,6 +132,9 @@
       fixDue: 'Hạn khắc phục', fixDone: 'Đã khắc phục', fixDoneDate: 'Ngày khắc phục xong', fixLate: 'Quá hạn',
       defects: n => `⚠ Công trường còn ${n} lỗi chưa khắc phục`, defectsLate: n => `, ${n} lỗi quá hạn`,
       noDue: 'Chưa có hạn', dueOn: d => `Hạn ${d}`, fixedAll: 'Đã khắc phục lỗi',
+      phB: 'Trước', phM: 'Đang làm', phA: 'Sau', phAdd: 'Chụp hoặc chọn ảnh', phDel: 'Xóa ảnh',
+      phBusy: 'Đang xử lý ảnh…', phUpload: 'Đang tải ảnh lên…', phBad: 'Không đọc được ảnh này, hãy dùng ảnh JPG thông thường',
+      phNeedAfter: 'Nên chụp bổ sung ảnh sau khắc phục',
     },
   };
   const T = key => UI[state.lang][key];
@@ -213,6 +220,72 @@
       if (x.mark === 'x' && !x.done) out.push({ key: 'x' + j, name: x.name || x.std || '', due: x.due || '' });
     });
     return out;
+  }
+  /* ---------- 缺失改善照片（改善前、中、後；每階段最多 2 張） ----------
+     存在 fix[序號].ph／extras[列].ph = {b, m, a: [{f 照片 id, d 日期}]}；新拍的先放 {blob, url, d}，按「儲存」時才上傳
+     照片下方自動加「電子小白板」（工程名稱、檢查表、缺失項目、位置、階段、日期），直接畫進照片裡 */
+  const PH_STAGES = ['b', 'm', 'a'];
+  const PH_MAX = 2;
+  const PH_ZH = { b: '改善前', m: '改善中', a: '改善後' };
+  const phKey = k => 'ph' + k.toUpperCase();
+  const phSrc = p => p.url || state.phUrls[p.f] || '';
+  const phList = r => PH_STAGES.flatMap(k => ((r && r.ph) || {})[k] || []);
+  // 只留有照片的階段；沒有任何照片回傳 null
+  function phKeep(ph) {
+    const o = {};
+    PH_STAGES.forEach(k => { const l = ((ph || {})[k] || []).filter(p => p.f || p.blob); if (l.length) o[k] = l; });
+    return Object.keys(o).length ? o : null;
+  }
+  const phBody = ph => Object.fromEntries(Object.entries(ph).map(([k, l]) => [k, l.map(p => ({ f: p.f, d: p.d || '' }))]));
+  const loadImage = src => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(T('phBad')));
+    img.src = src;
+  });
+  // 縮小（長邊 1600px）、畫上電子小白板，轉成 JPG
+  async function stampPhoto(file, lines) {
+    const src = URL.createObjectURL(file);
+    try {
+      const img = await loadImage(src);
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0, w, h);
+      const fs = Math.max(14, Math.round(Math.min(w, h) * 0.03));
+      g.font = `${fs}px "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif`;
+      const pad = Math.round(fs * 0.6), lh = Math.round(fs * 1.5);
+      const maxW = Math.round(w * 0.62) - pad * 2;
+      const fit = t => {
+        if (g.measureText(t).width <= maxW) return t;
+        while (t.length > 2 && g.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+        return t + '…';
+      };
+      const text = lines.map(([a, b]) => fit(`${a}：${b || '—'}`));
+      const bw = Math.ceil(Math.max(...text.map(t => g.measureText(t).width))) + pad * 2;
+      const bh = text.length * lh + pad;
+      const x0 = Math.round(fs * 0.6), y0 = h - bh - Math.round(fs * 0.6);
+      g.fillStyle = 'rgba(20, 70, 45, 0.9)';
+      g.fillRect(x0, y0, bw, bh);
+      g.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      g.lineWidth = Math.max(1, Math.round(fs / 16));
+      for (let i = 1; i < text.length; i++) { // 白板格線
+        const y = y0 + pad / 2 + lh * i;
+        g.beginPath(); g.moveTo(x0 + pad / 2, y); g.lineTo(x0 + bw - pad / 2, y); g.stroke();
+      }
+      g.strokeStyle = '#fff';
+      g.lineWidth = Math.max(2, Math.round(fs / 8));
+      g.strokeRect(x0, y0, bw, bh);
+      g.fillStyle = '#fff';
+      g.textBaseline = 'middle';
+      text.forEach((t, i) => g.fillText(t, x0 + pad, y0 + pad / 2 + lh * (i + 0.5)));
+      return await new Promise((resolve, reject) =>
+        c.toBlob(b => (b ? resolve(b) : reject(new Error(T('phBad')))), 'image/jpeg', 0.82));
+    } finally {
+      URL.revokeObjectURL(src);
+    }
   }
   const isBlankExtra = x => !x.name.trim() && !x.std.trim() && !x.mark && !x.note.trim();
   function statusOf(f) {
@@ -449,6 +522,7 @@
         </ol>
         ${extrasHTML(items.length)}
         ${footerHTML()}
+        <input type="file" accept="image/*" data-ph-input hidden />
       </div>`;
   }
 
@@ -460,6 +534,19 @@
         <label class="sk-check"><input type="checkbox" data-fix="toggle" ${attr} ${x.done ? 'checked' : ''} />${T('fixDone')}</label>
         ${x.done ? `<label>${T('fixDoneDate')}<input type="date" data-fix="done" ${attr} value="${esc(x.done)}" /></label>` : ''}
         <span class="sk-fix-late" ${isLate(x) ? '' : 'hidden'}>${T('fixLate')}</span>
+        ${x.done && !((x.ph || {}).a || []).length ? `<span class="sk-fix-hint">${T('phNeedAfter')}</span>` : ''}
+        <div class="sk-ph">${PH_STAGES.map(k => {
+          const list = (x.ph || {})[k] || [];
+          return `
+          <div class="sk-ph-stage">
+            <div class="sk-ph-label">${T(phKey(k))}</div>
+            <div class="sk-ph-list">${list.map((p, n) => `
+              <span class="sk-ph-thumb"><img src="${esc(phSrc(p))}" alt="${esc(T(phKey(k)))}" data-act="ph-view" data-stage="${k}" data-n="${n}" ${attr} />
+                <button type="button" data-act="ph-del" data-stage="${k}" data-n="${n}" ${attr} aria-label="${esc(T('phDel'))}">✕</button></span>`).join('')}
+              ${list.length < PH_MAX ? `<button type="button" class="sk-ph-add" data-act="ph-add" data-stage="${k}" ${attr} title="${esc(T('phAdd'))}" aria-label="${esc(T('phAdd'))}">📷</button>` : ''}
+            </div>
+          </div>`;
+        }).join('')}</div>
       </div>`;
   }
 
@@ -559,6 +646,7 @@
       company: store$().companyName ? store$().companyName() : state.tpl.company,
       project: store$().projectName(),
       lang: printLang(),
+      photoURL: phSrc,
     });
   }
   function previewHTML() {
@@ -640,10 +728,10 @@
         const extras = (d.extras || []).filter(x => !isBlankExtra(x));
         return JSON.stringify([d.location, d.date, d.contractor, d.sub, d.timing, d.marks, notes, d.review, d.signs, extras, d.std, fixOf(d)]);
       }
-      // 要儲存的改善追蹤：只留不合格且有填日期的項目
+      // 要儲存的改善追蹤：只留不合格且有填日期或照片的項目（照片仍是畫面用的格式，儲存時再轉 phBody）
       const fixOf = d => Object.fromEntries(Object.entries(d.fix || {})
-        .filter(([i, x]) => d.marks[i] === 'x' && (x.due || x.done))
-        .map(([i, x]) => [i, { due: x.due || '', done: x.done || '' }]));
+        .filter(([i, x]) => d.marks[i] === 'x' && (x.due || x.done || phKeep(x.ph)))
+        .map(([i, x]) => [i, { due: x.due || '', done: x.done || '', ...(phKeep(x.ph) ? { ph: phKeep(x.ph) } : {}) }]));
       let openedSnapshot = null;
       const isDirty = () => !!state.draft && snapshot(state.draft) !== openedSnapshot;
       /* --- 確認列：顯示在視窗上方，按鈕選擇後才動作 ---
@@ -775,6 +863,10 @@
           signs: { ...f.signs },
           fix: Object.fromEntries(Object.entries(f.fix || {}).map(([i, x]) => [i, { ...x }])),
         };
+        // 先取得照片網址（離線版要從裝置讀出來）
+        await Promise.all([...Object.values(state.draft.fix), ...state.draft.extras].flatMap(phList).map(async p => {
+          if (p.f && !state.phUrls[p.f]) { try { state.phUrls[p.f] = await store$().fileURL(p.f); } catch (e) {} }
+        }));
         openedSnapshot = snapshot(state.draft);
         renderDialog();
         dlg.showModal();
@@ -801,14 +893,23 @@
         btn.textContent = T('saving');
         showMsg('');
         try {
+          // 新拍的改善照片先上傳（失敗時已上傳的會記住 id，重按儲存不會重複上傳）
+          const pend = [...Object.values(d.fix), ...d.extras].flatMap(phList).filter(p => !p.f && p.blob);
+          if (pend.length) btn.textContent = T('phUpload');
+          for (const p of pend) {
+            p.f = await store$().addPhoto(p.blob);
+            state.phUrls[p.f] = p.url;
+          }
+          btn.textContent = T('saving');
           const body = {
             version: d.version, location: d.location, date: d.date,
             contractor: d.contractor, sub: d.sub, timing: d.timing,
             marks: d.marks, notes: d.notes, review: d.review, signs: d.signs,
             extras: d.extras.filter(x => !isBlankExtra(x))
               .map(x => ({ name: x.name.trim(), std: x.std.trim(), mark: x.mark, note: x.note.trim(),
-                ...(x.mark === 'x' ? { due: x.due || '', done: x.done || '' } : {}) })),
-            fix: fixOf(d),
+                ...(x.mark === 'x' ? { due: x.due || '', done: x.done || '' } : {}),
+                ...(x.mark === 'x' && phKeep(x.ph) ? { ph: phBody(phKeep(x.ph)) } : {}) })),
+            fix: Object.fromEntries(Object.entries(fixOf(d)).map(([i, x]) => [i, { ...x, ...(x.ph ? { ph: phBody(x.ph) } : {}) }])),
             std: stdsOf(d), // 存下當時的管理標準
           };
           const saved = decorate(await store$().saveForm(d.id, body));
@@ -1034,6 +1135,28 @@
           if (!state.draft.extras.length) state.draft.extras.push(blankExtra()); // 至少留一列
           rerenderKeepScroll();
         }
+        if (a === 'ph-add') {
+          phTarget = { el: act, stage: act.dataset.stage };
+          const input = dlg.querySelector('[data-ph-input]');
+          input.value = '';
+          input.click();
+        }
+        if (a === 'ph-del') {
+          ((fixRow(act).ph || {})[act.dataset.stage] || []).splice(+act.dataset.n, 1);
+          rerenderKeepScroll();
+        }
+        if (a === 'ph-view') {
+          const p = ((fixRow(act).ph || {})[act.dataset.stage] || [])[+act.dataset.n];
+          if (p) {
+            guideDlg.innerHTML = `
+              <div class="sk-dlg-head">
+                <div class="sk-dlg-title"><h3>${esc(T(phKey(act.dataset.stage)))}　${ymd(p.d)}</h3></div>
+                <button class="sk-dlg-x" data-guide-x aria-label="${esc(T('close'))}">✕</button>
+              </div>
+              <div class="sk-dlg-body sk-ph-view"><img src="${esc(phSrc(p))}" alt="" /></div>`;
+            guideDlg.showModal();
+          }
+        }
         if (a === 'clear-sign') {
           const key = act.dataset.sign;
           delete state.draft.signs[key];
@@ -1042,6 +1165,40 @@
           cv.closest('.sk-sign').classList.remove('signed');
         }
       });
+
+      // 改善照片：data-fi＝範本項目序號、data-fxi＝其他檢查項目列
+      const fixRow = el => {
+        const d = state.draft;
+        if (el.dataset.fi != null) return (d.fix[el.dataset.fi] = d.fix[el.dataset.fi] || {});
+        return d.extras[+el.dataset.fxi];
+      };
+      let phTarget = null;
+      async function addPhoto(file) {
+        const { el, stage } = phTarget;
+        const d = state.draft;
+        const t = tplOf(d);
+        const row = fixRow(el);
+        const no = el.dataset.fi != null ? +el.dataset.fi + 1 : t.items.length + +el.dataset.fxi + 1;
+        const name = el.dataset.fi != null ? t.items[+el.dataset.fi][0] : row.name;
+        showMsg(T('phBusy'));
+        try {
+          const blob = await stampPhoto(file, [
+            ['工程名稱', store$().projectName()],
+            ['檢查表', t.title.replace('自主檢查表', '自檢表')],
+            ['缺失項目', `${no}. ${name || ''}`],
+            ['檢查位置', d.location],
+            ['階段', PH_ZH[stage]],
+            ['日期', ymd(today())],
+          ]);
+          if (state.draft !== d) return; // 處理中已關閉視窗
+          row.ph = row.ph || {};
+          (row.ph[stage] = row.ph[stage] || []).push({ blob, url: URL.createObjectURL(blob), d: today() });
+          showMsg('');
+          rerenderKeepScroll();
+        } catch (err) {
+          showMsg(err.message);
+        }
+      }
 
       dlg.addEventListener('input', e => {
         const t = e.target;
@@ -1071,6 +1228,10 @@
       // 改完日期：只更新「已逾期」提示（不重畫，電腦上逐格輸入日期時才不會跳掉）
       dlg.addEventListener('change', e => {
         const t = e.target;
+        if (t.matches('[data-ph-input]')) {
+          if (t.files && t.files[0] && phTarget) addPhoto(t.files[0]);
+          return;
+        }
         if (!t.dataset.fix || t.dataset.fix === 'toggle') return;
         const x = t.dataset.fi != null ? state.draft.fix[t.dataset.fi] : state.draft.extras[+t.dataset.fxi];
         const box = t.closest('.sk-fix');

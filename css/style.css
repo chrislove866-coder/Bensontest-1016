@@ -964,6 +964,18 @@ button { font: inherit; cursor: pointer; }
 .sk-fix.is-done { border-color: #c6e9c9; background: #f3fbf3; }
 .sk-fix.is-late { border-color: var(--sk-fail); }
 .sk-fix-late { padding: 1px 8px; font-size: 12px; font-weight: 700; color: #fff; background: var(--sk-fail); border-radius: 10px; }
+/* 缺失改善照片：改善前／中／後三格，每格最多 2 張 */
+.sk-fix-hint { font-size: 12px; font-weight: 700; color: #b45309; }
+.sk-ph { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+.sk-ph-label { margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+.sk-ph-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-ph-thumb { position: relative; width: 60px; height: 60px; }
+.sk-ph-thumb img { width: 100%; height: 100%; object-fit: cover; border: 1px solid #d9dde4; border-radius: 6px; cursor: zoom-in; }
+.sk-ph-thumb button { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; padding: 0; font-size: 11px; line-height: 22px; color: #fff; background: #374151; border: 2px solid #fff; border-radius: 50%; cursor: pointer; }
+.sk-ph-add { width: 60px; height: 60px; font-size: 22px; background: #f9fafb; border: 1px dashed #9ca3af; border-radius: 6px; cursor: pointer; }
+.sk-ph-add:hover { background: #f1f5f9; }
+.sk-ph-view { padding: 8px; text-align: center; }
+.sk-ph-view img { max-width: 100%; max-height: 75vh; }
 .sk-item.sk-flash { animation: sk-flash 1.6s ease-out; }
 @keyframes sk-flash { 0%, 40% { box-shadow: 0 0 0 3px #fbbf24; } 100% { box-shadow: 0 0 0 0 transparent; } }
 
@@ -1095,6 +1107,18 @@ button { font: inherit; cursor: pointer; }
 .pp-page2 { break-before: page; page-break-before: always; }
 .sk-paper .pp-page2 { margin: 12mm -10mm 0; padding: 12mm 10mm 0; border-top: 2px dashed #9ca3af; }
 .pp-fix td { height: 12mm; }
+/* 缺失改善照片紀錄表：每頁 3 項，每格最多 2 張（照片用背景圖＋contain，PDF 才不會變形） */
+.pp-ph td { height: 60mm; padding: 2mm; vertical-align: top; }
+.pp-ph .pp-head th { height: auto; }
+.pp-ph-name { font-size: 10pt; }
+.pp-ph-note { margin-top: 2mm; font-size: 9pt; color: #333; }
+.pp-ph-box { display: flex; flex-direction: column; gap: 1mm; }
+.pp-ph-frame { display: flex; align-items: center; justify-content: center; height: 51mm; }
+.pp-ph-img { display: block; max-width: 100%; max-height: 51mm; width: auto; height: auto; }
+.pp-ph-n2 .pp-ph-frame { height: 22mm; }
+.pp-ph-n2 .pp-ph-img { max-height: 22mm; }
+.pp-ph-date { text-align: center; font-size: 8.5pt; line-height: 1.2; }
+.pp-ph-none { padding-top: 24mm; text-align: center; font-size: 9pt; color: #666; }
 
 /* 列印：只印預覽的那張紙（由 SelfCheckPrint.print 放到 #skPrintRoot） */
 #skPrintRoot { display: none; }
