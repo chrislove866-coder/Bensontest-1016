@@ -84,7 +84,6 @@
       phB: '改善前', phM: '改善中', phA: '改善後', phAdd: '拍照或選照片', phDel: '刪除照片',
       phBusy: '照片處理中…', phUpload: '上傳照片中…', phBad: '無法讀取這張照片，請改用一般 JPG 照片',
       phNeedAfter: '建議補拍改善後照片',
-      fixVendor: '負責廠商', fixVendorNone: '未指定', defectsPage: '📋 缺失改善追蹤（全部缺失）→',
     },
     vi: {
       title: 'Phiếu tự kiểm tra', projectHint: 'Dự án hiện tại (đổi ở menu phía trên)', newForm: '＋ Thêm phiếu',
@@ -136,7 +135,6 @@
       phB: 'Trước', phM: 'Đang làm', phA: 'Sau', phAdd: 'Chụp hoặc chọn ảnh', phDel: 'Xóa ảnh',
       phBusy: 'Đang xử lý ảnh…', phUpload: 'Đang tải ảnh lên…', phBad: 'Không đọc được ảnh này, hãy dùng ảnh JPG thông thường',
       phNeedAfter: 'Nên chụp bổ sung ảnh sau khắc phục',
-      fixVendor: 'Nhà thầu phụ trách', fixVendorNone: 'Chưa chọn', defectsPage: '📋 Theo dõi khắc phục lỗi →',
     },
   };
   const T = key => UI[state.lang][key];
@@ -377,7 +375,6 @@
         <button class="sk-defects-btn" data-act="defects" aria-expanded="${!!state.showDefects}">
           ${T('defects')(list.length)}${late ? T('defectsLate')(late) : ''}<span>${state.showDefects ? '▲' : '▼'}</span>
         </button>
-        <a class="sk-defects-page" href="#/defects">${T('defectsPage')}</a>
         ${state.showDefects ? `<ul class="sk-defects-list">${list.map(x => `
           <li><button class="sk-defect ${isLate(x) ? 'is-late' : ''}" data-form="${esc(x.f.id)}" data-goto="${esc(x.key)}">
             <b>${esc(listName(x.f))}${x.f.location ? `（${esc(x.f.location)}）` : ''}</b>
@@ -533,8 +530,6 @@
   function fixHTML(attr, x) {
     return `
       <div class="sk-fix ${x.done ? 'is-done' : ''} ${isLate(x) ? 'is-late' : ''}">
-        ${x.no ? `<span class="sk-fix-no">${esc(x.no)}</span>` : ''}
-        ${vendorHTML(attr, x.vendor)}
         <label>${T('fixDue')}<input type="date" data-fix="due" ${attr} value="${esc(x.due || '')}" /></label>
         <label class="sk-check"><input type="checkbox" data-fix="toggle" ${attr} ${x.done ? 'checked' : ''} />${T('fixDone')}</label>
         ${x.done ? `<label>${T('fixDoneDate')}<input type="date" data-fix="done" ${attr} value="${esc(x.done)}" /></label>` : ''}
@@ -553,16 +548,6 @@
           </div>`;
         }).join('')}</div>
       </div>`;
-  }
-
-  // 負責廠商：從工地的廠商名單選（名單在「缺失改善追蹤」頁設定）；名單外的舊值也保留顯示
-  function vendorHTML(attr, v) {
-    const list = (store$().siteVendors && store$().siteVendors()) || [];
-    const opts = v && !list.includes(v) ? [...list, v] : list;
-    return `<label>${T('fixVendor')}<select data-fix="vendor" ${attr}>
-      <option value="">${T('fixVendorNone')}</option>
-      ${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}
-    </select></label>`;
   }
 
   /* ---------- 看圖說（js/pages/self-check-guides.js 的示意圖；列印不會印出） ---------- */
@@ -743,11 +728,10 @@
         const extras = (d.extras || []).filter(x => !isBlankExtra(x));
         return JSON.stringify([d.location, d.date, d.contractor, d.sub, d.timing, d.marks, notes, d.review, d.signs, extras, d.std, fixOf(d)]);
       }
-      // 要儲存的改善追蹤：只留不合格的項目（缺失編號由儲存時排；照片仍是畫面用的格式，儲存時再轉 phBody）
+      // 要儲存的改善追蹤：只留不合格且有填日期或照片的項目（照片仍是畫面用的格式，儲存時再轉 phBody）
       const fixOf = d => Object.fromEntries(Object.entries(d.fix || {})
-        .filter(([i]) => d.marks[i] === 'x')
-        .map(([i, x]) => [i, { due: x.due || '', done: x.done || '', ...(x.no ? { no: x.no } : {}), ...(x.vendor ? { vendor: x.vendor } : {}),
-          ...(phKeep(x.ph) ? { ph: phKeep(x.ph) } : {}) }]));
+        .filter(([i, x]) => d.marks[i] === 'x' && (x.due || x.done || phKeep(x.ph)))
+        .map(([i, x]) => [i, { due: x.due || '', done: x.done || '', ...(phKeep(x.ph) ? { ph: phKeep(x.ph) } : {}) }]));
       let openedSnapshot = null;
       const isDirty = () => !!state.draft && snapshot(state.draft) !== openedSnapshot;
       /* --- 確認列：顯示在視窗上方，按鈕選擇後才動作 ---
@@ -802,10 +786,6 @@
           state.error = T('loadFail')(e.message);
         }
         refresh();
-        // 從「缺失改善追蹤」頁按「開啟檢查表」過來：直接打開那張表並跳到該項目
-        const go = window.SK_OPEN;
-        window.SK_OPEN = null;
-        if (go && state.forms.some(f => f.id === go.id)) open(go.id, go.key);
       })();
 
       /* --- 手寫簽名板：畫面重畫時依 draft.signs 的圖片還原 --- */
@@ -927,7 +907,7 @@
             marks: d.marks, notes: d.notes, review: d.review, signs: d.signs,
             extras: d.extras.filter(x => !isBlankExtra(x))
               .map(x => ({ name: x.name.trim(), std: x.std.trim(), mark: x.mark, note: x.note.trim(),
-                ...(x.mark === 'x' ? { due: x.due || '', done: x.done || '', no: x.no || '', vendor: x.vendor || '' } : {}),
+                ...(x.mark === 'x' ? { due: x.due || '', done: x.done || '' } : {}),
                 ...(x.mark === 'x' && phKeep(x.ph) ? { ph: phBody(phKeep(x.ph)) } : {}) })),
             fix: Object.fromEntries(Object.entries(fixOf(d)).map(([i, x]) => [i, { ...x, ...(x.ph ? { ph: phBody(x.ph) } : {}) }])),
             std: stdsOf(d), // 存下當時的管理標準
