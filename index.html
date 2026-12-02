@@ -49,6 +49,11 @@
         <span><b>鋼筋快查</b><small>選號數、混凝土強度 → 伸展長度・搭接長度・保護層</small></span>
         <i aria-hidden="true">›</i>
       </a>
+      <a class="cv-tool" href="#/daily-log">
+        <span class="cv-tool-emoji" aria-hidden="true">📒</span>
+        <span><b>施工日誌<small class="cv-beta">邀請測試中</small></b><small>匯入標單・每日完成數量自動累計・工程會格式列印（需要邀請碼）</small></span>
+        <i aria-hidden="true">›</i>
+      </a>
       <div class="cv-tool cv-soon" aria-disabled="true">
         <span class="cv-soon-icon" aria-hidden="true">＋</span>
         <span><b>更多工具開發中</b><small>敬請期待</small></span>
@@ -97,6 +102,7 @@
     function registerPage(id, def) { window.PAGES[id] = def; }
   </script>
   <script src="offline-store.js"></script>
+  <script src="dl-lock.js"></script>
   <script src="js/pages/self-check-print.js"></script>
   <script src="js/pages/self-check-guides.js"></script>
   <script src="js/pages/guides/formwork.js"></script>

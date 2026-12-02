@@ -135,3 +135,5 @@ body { margin: 0; background: var(--page-bg); }
 .ac-reset-hint { margin-top: 6px; font-size: 12px; color: var(--muted); white-space: normal; }
 .sk-act .ac-edit + .ac-edit { margin-left: 6px; }
 .ol-pw { gap: 12px; }
+/* 封面「試作中」「邀請測試中」標籤（施工日誌） */
+.cv-beta { margin-left: 6px; padding: 1px 7px; font-size: 11px !important; font-weight: 400; color: #9a3412 !important; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 9px; vertical-align: middle; }

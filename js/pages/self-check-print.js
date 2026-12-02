@@ -8,8 +8,8 @@
  *     有不合格項目時，第 2 頁附「缺失改善追蹤表」（.pp-page2；整份外框 .pp-doc，列印、PDF 都用 .pp-doc）
  *     有改善照片時，再附「缺失改善照片紀錄表」（每頁 3 項：改善前／中／後），照片網址由 ctx.photoURL(照片) 提供
  *   SelfCheckPrint.fitOnePage(scope)          稍微超出一頁（15% 內）時等比例縮小成一頁，回傳比例
- *   SelfCheckPrint.print(paperEl)             只列印這張紙
- *   SelfCheckPrint.downloadPdf(contentEl, filename)  產生 PDF 檔下載（html2pdf.js，內建於 js/vendor）
+ *   SelfCheckPrint.print(paperEl, page)       只列印這張紙（page 例如 'A3 landscape'，不給＝A4）
+ *   SelfCheckPrint.downloadPdf(contentEl, filename, opts)  產生 PDF 檔下載（html2pdf.js，內建於 js/vendor；opts {format, orientation}）
  *
  * 公司名稱為專有名詞，各語言都顯示中文；使用者手填的內容（廠商、位置、實際檢查情形、
  * 其他檢查項目 form.extras）照原樣顯示，接在範本檢查項目之後。
@@ -304,7 +304,14 @@
   }
 
   // 列印：把紙張複製到 body 最外層，列印時隱藏其他所有內容
-  function print(paperEl) {
+  // page：紙張大小（例如 'A3 landscape'，甘特圖用）；不給＝A4
+  function print(paperEl, page) {
+    let pageStyle = null;
+    if (page) {
+      pageStyle = document.createElement('style');
+      pageStyle.textContent = `@media print { @page { size: ${page}; margin: 10mm; } }`;
+      document.head.appendChild(pageStyle);
+    }
     const root = document.createElement('div');
     root.id = 'skPrintRoot';
     root.innerHTML = paperEl.querySelector('.pp-doc').outerHTML; // 連同自動縮小的設定、第 2 頁一起列印
@@ -313,6 +320,7 @@
     const done = () => {
       document.body.classList.remove('sk-printing');
       root.remove();
+      if (pageStyle) pageStyle.remove();
       window.removeEventListener('afterprint', done);
     };
     window.addEventListener('afterprint', done);
@@ -334,7 +342,8 @@
     return loading;
   }
 
-  async function downloadPdf(contentEl, filename) {
+  // opts：{format: 'a3', orientation: 'landscape'}（甘特圖用）；不給＝A4 直式
+  async function downloadPdf(contentEl, filename, opts = {}) {
     const html2pdf = await loadHtml2pdf();
     await html2pdf().set({
       margin: [10, 10, 12, 10],
@@ -342,8 +351,8 @@
       image: { type: 'jpeg', quality: 0.95 },
       // 手機螢幕比 A4 窄：拍照時假裝螢幕夠寬、不帶捲動位置，否則 iPhone 會把右邊切掉、分頁位置跑掉
       // allowTaint：離線版照片是 blob: 網址，html2canvas 預設會當成外站圖片而不畫（同網站的圖不會真的污染畫布）
-      html2canvas: { scale: 2, allowTaint: true, backgroundColor: '#ffffff', windowWidth: Math.max(window.innerWidth, 1024), scrollX: 0, scrollY: 0 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      html2canvas: { scale: 2, allowTaint: true, backgroundColor: '#ffffff', windowWidth: Math.max(window.innerWidth, opts.windowWidth || 1024), scrollX: 0, scrollY: 0 },
+      jsPDF: { unit: 'mm', format: opts.format || 'a4', orientation: opts.orientation || 'portrait' },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.pp-signs'] },
     }).from(contentEl).save();
   }

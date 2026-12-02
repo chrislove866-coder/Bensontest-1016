@@ -18,6 +18,9 @@
  *     sheets 表：裁掉圖框的平面圖 { id, project, floor, kind, name, w, h, cal（疊圖對位點，可無）, createdAt }
  *     pins 表  ：圖上的標記 { id, project, sheet, no, x, y, cat, status, text, unit, due, found, by, photos, fixPhotos, log, version… }
  *     files 表 ：圖檔與照片 { id, blob }
+ *   施工日誌（js/pages/daily-log*.js；邀請碼解鎖後才有畫面，資料格式與主網站 server/dailylog.py 相同）：
+ *     dlBoq 表 ：每個工地的標單與工程資料 { project, info, source, items, plan, importedAt, updatedAt, version }
+ *     dlLogs 表：每日日誌 { id, project, date, …, sign 簽名, updatedAt, version }
  * 新增工地時，自動為每份範本建立一份空白檢查表（與主網站相同）。
  * 自訂範本與內建範本一起使用；沒有越南文，切到越南文時顯示中文。
  */
@@ -34,7 +37,7 @@
   /* ---------- IndexedDB 小工具 ---------- */
   function db() {
     dbp = dbp || new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 2);
+      const req = indexedDB.open(DB_NAME, 3);
       req.onupgradeneeded = e => {
         const d = req.result;
         if (e.oldVersion < 1) {
@@ -46,8 +49,16 @@
           d.createObjectStore('pins', { keyPath: 'id' }).createIndex('project', 'project');
           d.createObjectStore('files', { keyPath: 'id' });
         }
+        if (e.oldVersion < 3) { // 2026-12-02 施工日誌
+          d.createObjectStore('dlBoq', { keyPath: 'project' });
+          d.createObjectStore('dlLogs', { keyPath: 'id' }).createIndex('project', 'project');
+        }
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        // 別的分頁要升級資料庫時先關掉這邊，避免卡住
+        req.result.onversionchange = () => { req.result.close(); dbp = null; };
+        resolve(req.result);
+      };
       req.onerror = () => reject(new Error('無法開啟裝置上的資料庫（可能是瀏覽器的無痕模式或儲存空間不足）'));
     });
     return dbp;
@@ -220,8 +231,11 @@
     const gone = await formsOf(id);
     const { sheets, pins, overlays } = await plansOf(id);
     const ovLeft = (await allOverlays()).filter(o => o.project !== id);
+    const dlGone = await dlLogsOf(id);
     projects = projects.filter(p => p.id !== id);
-    await tx(['forms', 'kv', 'sheets', 'pins', 'files'], 'readwrite', t => {
+    await tx(['forms', 'kv', 'sheets', 'pins', 'files', 'dlBoq', 'dlLogs'], 'readwrite', t => {
+      t.objectStore('dlBoq').delete(id);
+      dlGone.forEach(x => t.objectStore('dlLogs').delete(x.id));
       gone.forEach(f => { t.objectStore('forms').delete(f.id); formPhotos(f).forEach(x => t.objectStore('files').delete(x)); });
       t.objectStore('kv').put({ key: 'projects', value: projects });
       sheets.forEach(x => { t.objectStore('sheets').delete(x.id); t.objectStore('files').delete(x.id); });
@@ -272,6 +286,7 @@
     return {
       app: BACKUP_APP, format: 1, exportedAt: new Date().toISOString(),
       projects, current, company, customTemplates: custom, forms, plans: await exportPlans(),
+      ...(await exportDailyLog()),
     };
   }
   // 匯出檔案成功後呼叫，重新計算「幾天沒備份」
@@ -312,8 +327,9 @@
       t.objectStore('kv').put({ key: 'company', value: company });
     });
     const pins = await importPlans(data.plans);
+    const dailylog = await importDailyLog(data.dailylog);
     await init(); // 補齊缺少的範本
-    return { projects: data.projects.length, forms: forms.length, templates: Object.keys(tpls).length, pins };
+    return { projects: data.projects.length, forms: forms.length, templates: Object.keys(tpls).length, pins, dailylog };
   }
   async function setCompany(name) {
     company = str(name, 40);
@@ -587,6 +603,218 @@
     canDeleteOverlay: () => true,
     userName: () => { try { return localStorage.getItem('plan-by') || ''; } catch (e) { return ''; } },
   };
+
+  /* ---------- 施工日誌（與主網站 js/server-store.js 的 DL_STORE 相同介面；檢查規則同 server/dailylog.py） ---------- */
+  const DL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const TECH_ITEMS = ['鋼構工程', '基礎工程', '施工塔架吊裝及模板工程', '庭園、景觀工程', '防水工程', '預拌混凝土工程'];
+  const YES_NO = ['', '有', '無'];
+  const NEW_WORKER = ['', '有', '無', '無新進勞工'];
+  const dlNow = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); };
+  const dlLogsOf = project => tx(['dlLogs'], 'readonly', t => req(t.objectStore('dlLogs').index('project').getAll(project)));
+  const dlBoqOf = project => getOne('dlBoq', project);
+  function dlDate(v, name, required) {
+    const s = str(v, 10);
+    if (!s) { if (required) throw new Error(`請填寫${name}`); return ''; }
+    if (!DL_DATE.test(s)) throw new Error(`${name}格式不正確`);
+    return s;
+  }
+  function dlNum(v) {
+    if (v == null || v === '') return null;
+    const x = +v;
+    if (!Number.isFinite(x) || Math.abs(x) > 1e13) throw new Error('數字格式不正確');
+    return x;
+  }
+  function dlInt(v, name) {
+    if (v == null || v === '') return 0;
+    const x = Math.trunc(+v);
+    if (!Number.isFinite(x)) throw new Error(`${name}要填數字`);
+    if (x < 0 || x > 99999) throw new Error(`${name}超出範圍`);
+    return x;
+  }
+  const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  function dlInfo(d) {
+    d = obj(d);
+    const off = [...new Set((Array.isArray(d.offDays) ? d.offDays : []).slice(0, 2000).map(x => dlDate(x, '不計工期日期', true)))].sort();
+    const notes = {};
+    Object.entries(obj(d.offNotes)).forEach(([k, v]) => { if (off.includes(k) && str(v, 40)) notes[k] = str(v, 40); });
+    return {
+      title: str(d.title, 120), no: str(d.no, 60), location: str(d.location, 120),
+      owner: str(d.owner, 80), contractor: str(d.contractor, 80), supervisor: str(d.supervisor, 80),
+      permit: str(d.permit, 60), permit2: str(d.permit2, 60),
+      start: dlDate(d.start, '開工日期'), days: dlInt(d.days, '核定工期'),
+      dayType: d.dayType === 'work' ? 'work' : 'calendar', ext: dlInt(d.ext, '展延天數'),
+      offDays: off, offNotes: notes,
+    };
+  }
+  function dlItems(items) {
+    if (!Array.isArray(items) || !items.length) throw new Error('標單沒有任何項目');
+    if (items.length > 8000) throw new Error('標單項目太多（超過 8000 項）');
+    const keys = new Set();
+    return items.map(it => {
+      it = obj(it);
+      const key = str(it.key, 120);
+      if (!key || keys.has(key)) throw new Error('標單項次重複或空白');
+      keys.add(key);
+      const x = {
+        key, no: str(it.no, 40), path: str(it.path, 120), parent: str(it.parent, 120), desc: str(it.desc, 600), unit: str(it.unit, 20),
+        qty: dlNum(it.qty), price: dlNum(it.price), amount: dlNum(it.amount), code: str(it.code, 200), count: !!it.count,
+      };
+      if (it.xmlKey) x.xmlKey = str(it.xmlKey, 20);
+      return x;
+    });
+  }
+  function dlPlan(plan, items) {
+    const keys = new Set(items.map(i => i.key));
+    const out = {};
+    Object.entries(obj(plan)).slice(0, 8000).forEach(([k, v]) => {
+      if (!keys.has(k) || !Array.isArray(v) || v.length !== 2) return;
+      const s = dlDate(v[0], '預定開始日期', true), e = dlDate(v[1], '預定完成日期', true);
+      if (e < s) throw new Error('預定完成日期不能早於開始日期');
+      out[k] = [s, e];
+    });
+    return out;
+  }
+  const dlRows = (v, fields) => (Array.isArray(v) ? v : []).slice(0, 100).filter(r => r && typeof r === 'object').map(r => {
+    const x = {};
+    Object.entries(fields).forEach(([f, n]) => { x[f] = n === 'num' ? dlNum(r[f]) : str(r[f], n); });
+    return x;
+  }).filter(x => x.name);
+  function dlLog(d) {
+    const qty = {};
+    Object.entries(obj(d.items)).forEach(([k, v]) => { const n = dlNum(v); if (n != null && n !== 0) qty[str(k, 120)] = n; });
+    const notes = {};
+    Object.entries(obj(d.itemNotes)).forEach(([k, v]) => { if (str(v, 100) && qty[str(k, 120)] != null) notes[str(k, 120)] = str(v, 100); });
+    const w = obj(d.weather), s = obj(d.safety);
+    const pick = (v, ok) => (ok.includes(v) ? v : '');
+    const sign = d.sign || '';
+    if (sign && (sign.length > 400000 || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(sign))) throw new Error('簽名圖檔格式不正確');
+    const plan = str(d.planPct, 10);
+    if (plan && !(+plan >= 0 && +plan <= 100)) throw new Error('預定進度要填 0～100 的數字');
+    return {
+      weather: { am: str(w.am, 10), pm: str(w.pm, 10) }, planPct: plan, items: qty, itemNotes: notes,
+      materials: dlRows(d.materials, { name: 60, unit: 10, contract: 'num', today: 'num', note: 60 }),
+      labor: dlRows(d.labor, { name: 40, today: 'num' }), equip: dlRows(d.equip, { name: 40, today: 'num' }),
+      tech: pick(d.tech, YES_NO),
+      techItems: d.tech === '有' ? (Array.isArray(d.techItems) ? d.techItems : []).filter(x => TECH_ITEMS.includes(x)).slice(0, 2) : [],
+      safety: { brief: pick(s.brief, YES_NO), newWorker: pick(s.newWorker, NEW_WORKER), ppe: pick(s.ppe, YES_NO) },
+      safetyOther: str(d.safetyOther, 3000), tests: str(d.tests, 3000), notify: str(d.notify, 3000), notes: str(d.notes, 5000), sign,
+    };
+  }
+  const dlSummary = ({ sign, ...x }) => ({ ...x, hasSign: !!sign });
+  const dlUser = () => { try { return localStorage.getItem('plan-by') || ''; } catch (e) { return ''; } };
+  async function dlPutBoq(boq) {
+    const { project, ...rest } = boq;
+    await tx(['dlBoq'], 'readwrite', t => { t.objectStore('dlBoq').put({ project, ...rest }); });
+    return rest;
+  }
+  window.DL_STORE = {
+    async load() {
+      const b = await dlBoqOf(current);
+      const logs = (await dlLogsOf(current)).map(dlSummary).sort((a, b2) => (a.date < b2.date ? -1 : 1));
+      if (!b) return { boq: null, logs };
+      const { project, ...boq } = b;
+      return { boq, logs };
+    },
+    async saveBoq(data) {
+      const old = await dlBoqOf(current);
+      const src = obj(data.source);
+      const items = dlItems(data.items);
+      return dlPutBoq({
+        project: current, info: dlInfo(data.info),
+        source: { name: str(src.name, 200), type: str(src.type, 10), sheet: str(src.sheet, 60), docType: str(src.docType, 20) },
+        items, plan: dlPlan(old && old.plan, items), // 重新匯入時保留還在的項次的進度計畫
+        importedAt: dlNow(), importedBy: '', updatedAt: dlNow(), version: ((old && old.version) || 0) + 1,
+      });
+    },
+    async updateBoq(data) {
+      const b = await dlBoqOf(current);
+      if (!b) throw new Error('這個工地還沒有匯入標單');
+      if ('info' in data) b.info = dlInfo(data.info);
+      if (data.count && typeof data.count === 'object') b.items.forEach(it => { if (it.key in data.count) it.count = !!data.count[it.key]; });
+      if ('plan' in data) b.plan = dlPlan(data.plan, b.items);
+      b.updatedAt = dlNow();
+      b.version += 1;
+      return dlPutBoq(b);
+    },
+    async getLog(id) {
+      const x = await getOne('dlLogs', id);
+      if (!x) throw new Error('找不到這天的日誌，可能已被刪除');
+      return x;
+    },
+    async saveLog(data) {
+      const date = dlDate(data.date, '日期', true);
+      const body = dlLog(data);
+      const by = dlUser();
+      let log;
+      if (data.id) {
+        const old = await getOne('dlLogs', data.id);
+        if (!old) throw new Error('找不到這天的日誌，可能已被刪除');
+        if (date !== old.date && (await dlLogsOf(old.project)).some(x => x.date === date)) throw new Error(`${date} 已經有日誌了`);
+        log = { ...old, ...body, date, updatedBy: by, updatedAt: dlNow(), version: old.version + 1 };
+      } else {
+        if (!(await dlBoqOf(current))) throw new Error('這個工地還沒有匯入標單');
+        if ((await dlLogsOf(current)).some(x => x.date === date)) throw new Error(`${date} 已經有日誌了，請直接打開那一天修改`);
+        log = { id: newId('L'), project: current, date, ...body, createdBy: by, createdAt: dlNow(), updatedBy: by, updatedAt: dlNow(), version: 1 };
+      }
+      await tx(['dlLogs'], 'readwrite', t => { t.objectStore('dlLogs').put(log); });
+      return log;
+    },
+    deleteLog: id => tx(['dlLogs'], 'readwrite', t => { t.objectStore('dlLogs').delete(id); }),
+    canManage: () => true,
+    canDelete: () => true,
+    userName: dlUser,
+    projectName: () => (projects.find(p => p.id === current) || {}).name || '',
+    companyName: () => company,
+  };
+  // 備份：與主網站備份檔的 dailylog 欄位相同 {boqs: {工地 id: 標單}, logs: [...]}；沒有資料就不放
+  async function exportDailyLog() {
+    const [boqs, logs] = await tx(['dlBoq', 'dlLogs'], 'readonly', t => Promise.all([
+      req(t.objectStore('dlBoq').getAll()), req(t.objectStore('dlLogs').getAll())]));
+    if (!boqs.length && !logs.length) return {};
+    return { dailylog: { boqs: Object.fromEntries(boqs.map(({ project, ...b }) => [project, b])), logs } };
+  }
+  // 匯入：標單這台沒有、或備份檔的比較新才換；日誌同工地同一天以修改時間較新的為準。回傳匯入的天數
+  async function importDailyLog(data) {
+    if (!data || typeof data !== 'object') return 0;
+    const known = new Set(projects.map(p => p.id));
+    const boqs = [];
+    for (const [pid, b] of Object.entries(obj(data.boqs))) {
+      if (!known.has(pid) || !b || typeof b !== 'object') continue;
+      try {
+        const items = dlItems(b.items);
+        const nb = { project: pid, info: dlInfo(b.info), source: obj(b.source), items, plan: dlPlan(b.plan, items),
+          importedAt: str(b.importedAt, 20), importedBy: str(b.importedBy, 40), updatedAt: str(b.updatedAt, 20) || dlNow() };
+        const old = await dlBoqOf(pid);
+        if (old && (old.updatedAt || '') >= nb.updatedAt) continue;
+        nb.version = ((old && old.version) || 0) + 1;
+        boqs.push(nb);
+      } catch (e) {} // 格式不對的略過
+    }
+    const has = new Set([...boqs.map(b => b.project), ...(await tx(['dlBoq'], 'readonly', t => req(t.objectStore('dlBoq').getAllKeys())))]);
+    const logs = [];
+    const cache = {};
+    for (const x of Array.isArray(data.logs) ? data.logs : []) {
+      if (!x || typeof x !== 'object' || !has.has(x.project)) continue;
+      try {
+        const date = dlDate(x.date, '日期', true);
+        const body = dlLog(x);
+        const upd = str(x.updatedAt, 20) || dlNow();
+        cache[x.project] = cache[x.project] || await dlLogsOf(x.project);
+        const old = cache[x.project].find(y => y.date === date);
+        if (old && (old.updatedAt || '') >= upd) continue;
+        const log = { id: old ? old.id : newId('L'), project: x.project, date, ...body,
+          createdBy: str(x.createdBy, 40), createdAt: str(x.createdAt, 20), updatedBy: str(x.updatedBy, 40), updatedAt: upd,
+          version: ((old && old.version) || 0) + 1 };
+        if (old) cache[x.project][cache[x.project].indexOf(old)] = log; else cache[x.project].push(log);
+        logs.push(log);
+      } catch (e) {}
+    }
+    await tx(['dlBoq', 'dlLogs'], 'readwrite', t => {
+      boqs.forEach(b => t.objectStore('dlBoq').put(b));
+      logs.forEach(l => t.objectStore('dlLogs').put(l));
+    });
+    return logs.length;
+  }
 
   /* ---------- 缺失改善照片（改善前、中、後） ---------- */
   const PHOTO_STAGES = ['b', 'm', 'a'];

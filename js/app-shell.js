@@ -24,10 +24,14 @@
   const O = window.APP_STORE;
   const can = key => !O.can || O.can(key);
   // 跟著上方「工地」選單的工具（所有人都可用）；其他工具（帳號管理）依權限
-  const PROJECT_TOOLS = ['self-check', 'plan-notes', 'overlay'];
+  const PROJECT_TOOLS = ['self-check', 'plan-notes', 'overlay', 'daily-log'];
   // 不需要工地、所有人都可用的工具（鋼筋快查）
   const OPEN_TOOLS = ['rebar'];
-  const PAGE_TITLE = { 'self-check': '自主檢查表', 'plan-notes': '平面圖巡查筆記', overlay: '疊圖比對', rebar: '鋼筋快查', accounts: '帳號管理' };
+  // 需要另外開通的工具（主網站：帳號管理勾選；離線版：輸入邀請碼後才有畫面）
+  const NEED = { 'daily-log': 'dailylog' };
+  const allowed = id => !NEED[id] || can(NEED[id]);
+  document.querySelectorAll('[data-need]').forEach(a => { a.hidden = !can(a.dataset.need); });
+  const PAGE_TITLE = { 'self-check': '自主檢查表', 'plan-notes': '平面圖巡查筆記', overlay: '疊圖比對', rebar: '鋼筋快查', 'daily-log': '施工日誌', accounts: '帳號管理' };
   let shown = null;  // 目前顯示的工具
   let ready = false; // 資料載入完成前，只能顯示封面
 
@@ -175,7 +179,8 @@
   }
   const doneText = data => {
     const pins = data.plans ? data.plans.pins.length : 0;
-    return `${data.forms.filter(f => f.version > 0).length} 份已填寫的檢查表${pins ? `、${pins} 個平面圖標記` : ''}（共 ${data.projects.length} 個工地）`;
+    const logs = data.dailylog && Array.isArray(data.dailylog.logs) ? data.dailylog.logs.length : 0; // 施工日誌
+    return `${data.forms.filter(f => f.version > 0).length} 份已填寫的檢查表${pins ? `、${pins} 個平面圖標記` : ''}${logs ? `、${logs} 天施工日誌` : ''}（共 ${data.projects.length} 個工地）`;
   };
   document.getElementById('olBackup').addEventListener('click', () => {
     dlg.innerHTML = backupHTML();
@@ -217,7 +222,7 @@
     let msg;
     try {
       const r = await O.importBackup(JSON.parse(await file.text()));
-      msg = `已匯入 ${r.projects} 個工地、${r.forms} 份檢查表${r.templates ? `、${r.templates} 份自訂範本` : ''}${r.pins ? `、${r.pins} 個平面圖標記` : ''}`;
+      msg = `已匯入 ${r.projects} 個工地、${r.forms} 份檢查表${r.templates ? `、${r.templates} 份自訂範本` : ''}${r.pins ? `、${r.pins} 個平面圖標記` : ''}${r.dailylog ? `、${r.dailylog} 天施工日誌` : ''}`;
       renderSelect();
       showPage();
     } catch (e) {
@@ -553,7 +558,7 @@
   const titleEl = bar.querySelector('.ol-title');
   function route() {
     const id = location.hash.replace(/^#\/?/, '');
-    const tool = ready && window.PAGES[id] && (PROJECT_TOOLS.includes(id) || OPEN_TOOLS.includes(id) || can(id)) ? id : null;
+    const tool = ready && window.PAGES[id] && allowed(id) && (PROJECT_TOOLS.includes(id) || OPEN_TOOLS.includes(id) || can(id)) ? id : null;
     cover.hidden = !!tool;
     bar.hidden = !tool;
     content.hidden = !tool;
