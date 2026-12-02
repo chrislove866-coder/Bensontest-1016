@@ -189,7 +189,6 @@
       }));
     }
     await fillMissing();
-    await numberAll();
   }
   // 範本新增後（例如 46 號、自訂範本），每個工地補上該範本的空白表
   async function fillMissing() {
@@ -312,8 +311,7 @@
     data.projects.forEach(p => {
       if (!p || !p.id || !p.name) return;
       const stds = cleanStds(p.stds);
-      const vendors = cleanVendors([...((byId.get(p.id) || {}).vendors || []), ...(Array.isArray(p.vendors) ? p.vendors : [])]);
-      byId.set(p.id, { id: p.id, name: String(p.name).slice(0, 50), ...(stds ? { stds } : {}), ...(vendors.length ? { vendors } : {}) });
+      byId.set(p.id, { id: p.id, name: String(p.name).slice(0, 50), ...(stds ? { stds } : {}) });
     });
     projects = [...byId.values()];
     const tpls = data.customTemplates && typeof data.customTemplates === 'object' ? data.customTemplates : {};
@@ -832,97 +830,21 @@
     });
     return Object.keys(out).length ? out : null;
   }
-  // 缺失編號、負責廠商（與主網站 selfcheck.py clean_defect_meta 相同）
-  const DEFECT_NO = /^(\d{4})-缺-(\d{3,5})$/;
-  const defectMeta = x => ({
-    ...(DEFECT_NO.test(x.no || '') ? { no: x.no } : {}),
-    ...(str(x.vendor, 40) ? { vendor: str(x.vendor, 40) } : {}),
-  });
-  // 儲存前整理：照片、編號、廠商只留在不合格的項目上
+  // 儲存前整理：照片只留在不合格的項目上
   function cleanFixPhotos(body) {
     const fix = {};
     Object.entries(body.fix || {}).forEach(([i, x]) => {
       if (body.marks[i] !== 'x') return;
       const ph = cleanPhotos(x.ph);
-      const row = { ...(x.due ? { due: x.due } : {}), ...(x.done ? { done: x.done } : {}), ...(ph ? { ph } : {}), ...defectMeta(x) };
+      const row = { ...(x.due ? { due: x.due } : {}), ...(x.done ? { done: x.done } : {}), ...(ph ? { ph } : {}) };
       if (Object.keys(row).length) fix[i] = row;
     });
     const extras = (body.extras || []).map(x => {
-      const { ph, no, vendor, ...rest } = x;
-      if (x.mark !== 'x') return rest;
-      const c = cleanPhotos(ph);
-      return { ...rest, ...(c ? { ph: c } : {}), ...defectMeta(x) };
+      const { ph, ...rest } = x;
+      const c = x.mark === 'x' ? cleanPhotos(ph) : null;
+      return c ? { ...rest, ph: c } : rest;
     });
     return { fix, extras };
-  }
-  /* ---------- 缺失改善追蹤（與主網站 selfcheck.py number_defects 相同）----------
-     每個不合格項目有缺失編號「2026-缺-012」（依檢查日期的年份、每個工地分開編），已有的編號不會變 */
-  function defectRows(f) {
-    f.fix = f.fix || {};
-    const rows = [];
-    (f.marks || []).forEach((m, i) => { if (m === 'x') rows.push([String(i), (f.fix[i] = f.fix[i] || {})]); });
-    (f.extras || []).forEach((x, j) => { if (x.mark === 'x') rows.push(['x' + j, x]); });
-    return rows;
-  }
-  // 替沒有編號（或編號重複）的缺失排號；回傳有變更的表單
-  function numberDefects(forms) {
-    const changed = new Set();
-    const groups = {};
-    forms.forEach(f => { (groups[f.project] = groups[f.project] || []).push(f); });
-    Object.values(groups).forEach(group => {
-      group.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.createdAt || 0) - (b.createdAt || 0) || a.id.localeCompare(b.id));
-      const used = new Set(), last = {}, todo = [];
-      group.forEach(f => defectRows(f).forEach(([, row]) => {
-        const m = DEFECT_NO.exec(row.no || '');
-        if (m && !used.has(row.no)) { used.add(row.no); last[m[1]] = Math.max(last[m[1]] || 0, +m[2]); }
-        else todo.push([f, row]);
-      }));
-      todo.forEach(([f, row]) => {
-        const y = /^\d{4}/.test(f.date || '') ? f.date.slice(0, 4) : String(new Date().getFullYear());
-        last[y] = (last[y] || 0) + 1;
-        row.no = `${y}-缺-${String(last[y]).padStart(3, '0')}`;
-        changed.add(f);
-      });
-    });
-    return [...changed];
-  }
-  async function numberAll() {
-    const forms = await allForms();
-    const changed = numberDefects(forms);
-    if (changed.length) await tx(['forms'], 'readwrite', t => changed.forEach(f => t.objectStore('forms').put(f)));
-  }
-  // 缺失改善追蹤頁直接修改一筆的負責廠商、改善期限、改善完成日期
-  async function updateFix(id, key, patch) {
-    const f = await getOne('forms', id);
-    if (!f) throw new Error('找不到此檢查表，可能已被刪除');
-    const row = (defectRows(f).find(([k]) => k === String(key)) || [])[1];
-    if (!row) throw new Error('找不到這筆缺失，可能已改成合格');
-    if ('vendor' in patch) row.vendor = str(patch.vendor, 40);
-    ['due', 'done'].forEach(k => {
-      if (!(k in patch)) return;
-      const v = String(patch[k] || '');
-      if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error('日期格式不正確');
-      row[k] = v;
-    });
-    ['vendor', 'due', 'done'].forEach(k => { if (k in row && !row[k]) delete row[k]; });
-    f.version += 1;
-    f.updatedAt = now();
-    await tx(['forms'], 'readwrite', t => { t.objectStore('forms').put(f); });
-    const { signs, ...rest } = f;
-    return { ...rest, signed: Object.keys(signs || {}) };
-  }
-  // 工地的協力廠商名單（選「負責廠商」用）
-  const cleanVendors = list => [...new Set((Array.isArray(list) ? list : []).map(v => str(v, 40)).filter(Boolean))].slice(0, 60);
-  const siteVendors = () => (projects.find(p => p.id === current) || {}).vendors || [];
-  async function setVendors(list) {
-    const v = cleanVendors(list);
-    projects = projects.map(p => {
-      if (p.id !== current) return p;
-      const { vendors: _, ...rest } = p;
-      return v.length ? { ...rest, vendors: v } : rest;
-    });
-    await kvSet('projects', projects);
-    return v;
   }
 
   /* ---------- 與主網站相同介面的 SK_STORE ---------- */
@@ -950,10 +872,7 @@
       f.version += 1;
       f.updatedAt = now();
       const keep = new Set(formPhotos(f));
-      const others = (await formsOf(f.project)).filter(x => x.id !== f.id);
-      const renumbered = numberDefects([f, ...others]); // 新的缺失排編號
       await tx(['forms', 'files'], 'readwrite', t => {
-        renumbered.forEach(x => t.objectStore('forms').put(x));
         t.objectStore('forms').put(f);
         before.filter(x => !keep.has(x)).forEach(x => t.objectStore('files').delete(x)); // 刪掉的改善照片
       });
@@ -975,8 +894,6 @@
     },
     addPhoto: blob => putFile('F', blob), // 缺失改善照片
     fileURL,
-    updateFix, siteVendors, setVendors,
-    canEditVendors: () => true,
     canDelete: () => true,
     projectName: () => (projects.find(p => p.id === current) || {}).name || '',
     companyName: () => company,
