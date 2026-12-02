@@ -81,7 +81,7 @@
             </li>`).join('')}
         </ul>
         <form class="pj-add" data-add>
-          <input name="name" placeholder="新工地名稱，例如：中壢長鴻" maxlength="50" required />
+          <input name="name" placeholder="新工地名稱，例如：○○大樓新建工程" maxlength="50" required />
           <button class="sk-fill" type="submit">＋ 新增工地</button>
         </form>
         <div class="pj-msg" ${msg ? '' : 'hidden'}>${esc(msg)}</div>
@@ -111,7 +111,7 @@
         </div>
         <p class="pj-hint">工地名稱會印在每張檢查表的「工程名稱」，請先填好再開始填表。之後可以在右上角「✎ 工地」修改或新增其他工地。</p>
         <label class="pj-company">工地名稱（必填）
-          <input name="name" placeholder="例如：中壢長鴻" maxlength="50" required autocomplete="off" />
+          <input name="name" placeholder="例如：○○大樓新建工程" maxlength="50" required autocomplete="off" />
         </label>
         <label class="pj-company">公司名稱（印在檢查表最上方，可空白）
           <input name="company" value="${esc(O.company())}" placeholder="例如：○○營造有限公司" maxlength="40" autocomplete="off" />
