@@ -1120,6 +1120,51 @@ button { font: inherit; cursor: pointer; }
 .pp-ph-date { text-align: center; font-size: 8.5pt; line-height: 1.2; }
 .pp-ph-none { padding-top: 24mm; text-align: center; font-size: 9pt; color: #666; }
 
+/* ========== 缺失改善追蹤（js/pages/defects.js） ========== */
+.sk-defects-page { display: block; padding: 0 14px 10px; font-size: 13px; font-weight: 700; color: var(--sk-accent); text-decoration: none; }
+.sk-fix-no { padding: 1px 8px; font-size: 12px; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 10px; }
+.sk-fix select { padding: 4px 8px; font: inherit; font-size: 16px; color: var(--text); background: #fff; border: 1px solid #d9dde4; border-radius: 6px; max-width: 60vw; }
+.df-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 0 8px; border-bottom: 1px solid var(--sk-line); }
+.df-head h2 { margin: 0; font-size: 19px; }
+.df-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.df-sum span { padding: 4px 12px; font-size: 13px; border-radius: 14px; background: #f3f4f6; }
+.df-sum-open { background: #fff7e6 !important; color: #92400e; }
+.df-sum-late.on { background: #fde8e8 !important; color: #b91c1c; }
+.df-sum-done { background: #e8f7ea !important; color: #1d7a2a; }
+.df-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.df-bar select, .df-bar input { padding: 6px 8px; font: inherit; font-size: 16px; border: 1px solid #d9dde4; border-radius: 6px; background: #fff; }
+.df-bar input { flex: 1 1 160px; min-width: 0; }
+.df-bar-btns { display: flex; gap: 8px; margin-left: auto; }
+.df-status { display: inline-flex; border: 1px solid #d9dde4; border-radius: 8px; overflow: hidden; }
+.df-status button { padding: 6px 12px; font: inherit; font-size: 14px; background: #fff; border: 0; border-right: 1px solid #d9dde4; cursor: pointer; }
+.df-status button:last-child { border-right: 0; }
+.df-status button.on { color: #fff; background: var(--sk-accent); }
+.df-hint, .df-msg { margin: 0 0 10px; padding: 8px 12px; font-size: 13px; border-radius: 6px; background: #eef2ff; color: #3730a3; }
+.df-msg { background: #fde8e8; color: #b91c1c; }
+.df-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.df-card { padding: 10px 12px; border: 1px solid #f6c4c4; border-left: 5px solid #f59e0b; border-radius: 8px; background: #fff; }
+.df-card.is-late { border-left-color: var(--sk-fail); }
+.df-card.is-done { border-color: #c6e9c9; border-left-color: #1d7a2a; background: #f8fdf8; }
+.df-top { display: flex; align-items: center; gap: 8px; }
+.df-no { font-size: 16px; }
+.df-tag { padding: 1px 8px; font-size: 12px; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 10px; }
+.is-late .df-tag { color: #fff; background: var(--sk-fail); }
+.is-done .df-tag { color: #1d7a2a; background: #e8f7ea; }
+.df-name { margin-top: 4px; font-weight: 700; }
+.df-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.df-note { margin-top: 4px; font-size: 13px; }
+.df-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; }
+.df-edit > label:not(.sk-check) { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.df-edit select, .df-edit input[type="date"] { padding: 4px 8px; font: inherit; font-size: 16px; color: var(--text); background: #fff; border: 1px solid #d9dde4; border-radius: 6px; max-width: 60vw; }
+.df-open { margin-top: 8px; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--sk-accent); background: none; border: 0; cursor: pointer; }
+.df-vendors p { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+.df-vendors textarea { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; font-size: 16px; border: 1px solid #d9dde4; border-radius: 6px; }
+.df-vmsg { margin-top: 8px; color: #b91c1c; font-size: 13px; }
+.df-vbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.df-pp { font-size: 9.5pt; }
+.df-pp-table th, .df-pp-table td { padding: 3px 4px; font-size: 9pt; }
+.df-pp-table .df-pp-date { white-space: nowrap; font-size: 8.5pt; }
+
 /* 列印：只印預覽的那張紙（由 SelfCheckPrint.print 放到 #skPrintRoot） */
 #skPrintRoot { display: none; }
 @media print {

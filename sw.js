@@ -4,7 +4,7 @@
  * 第一次開啟時把所有檔案存到裝置，之後沒有網路也能開啟。
  * VERSION 由 tools/build_offline.py 依檔案內容自動更新；版本變了會換新快取。
  */
-const VERSION = '3451b26871';
+const VERSION = 'a2a7d19886';
 const CACHE = `selfcheck-offline-${VERSION}`;
 const FILES = [
   './',
@@ -30,6 +30,7 @@ const FILES = [
   'js/vendor/html2pdf.bundle.min.js',
   'js/pages/plan-notes.js',
   'js/pages/rebar.js',
+  'js/pages/defects.js',
   'js/vendor/pdfjs/pdf.min.js',
   'js/vendor/pdfjs/pdf.worker.min.js',
   'js/vendor/xlsx.full.min.js',
