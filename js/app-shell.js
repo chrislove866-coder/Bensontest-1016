@@ -24,14 +24,14 @@
   const O = window.APP_STORE;
   const can = key => !O.can || O.can(key);
   // 跟著上方「工地」選單的工具（所有人都可用）；其他工具（帳號管理）依權限
-  const PROJECT_TOOLS = ['self-check', 'defects', 'plan-notes', 'overlay', 'daily-log'];
+  const PROJECT_TOOLS = ['self-check', 'defects', 'plan-notes', 'overlay', 'daily-log', 'schedule'];
   // 不需要工地、所有人都可用的工具（鋼筋快查）
   const OPEN_TOOLS = ['rebar'];
   // 需要另外開通的工具（主網站：帳號管理勾選；離線版：輸入邀請碼後才有畫面）
-  const NEED = { 'daily-log': 'dailylog' };
+  const NEED = { 'daily-log': 'dailylog', schedule: 'dailylog' };
   const allowed = id => !NEED[id] || can(NEED[id]);
   document.querySelectorAll('[data-need]').forEach(a => { a.hidden = !can(a.dataset.need); });
-  const PAGE_TITLE = { 'self-check': '自主檢查表', defects: '缺失改善追蹤', 'plan-notes': '平面圖巡查筆記', overlay: '疊圖比對', rebar: '鋼筋快查', 'daily-log': '施工日誌', accounts: '帳號管理' };
+  const PAGE_TITLE = { 'self-check': '自主檢查表', defects: '缺失改善追蹤', 'plan-notes': '平面圖巡查筆記', overlay: '疊圖比對', rebar: '鋼筋快查', 'daily-log': '施工日誌', schedule: '施工進度表', accounts: '帳號管理' };
   let shown = null;  // 目前顯示的工具
   let ready = false; // 資料載入完成前，只能顯示封面
 

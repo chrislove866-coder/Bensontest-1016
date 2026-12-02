@@ -4,7 +4,7 @@
  * 施工日誌的程式加密放在 data/dl.enc.json（tools/build_offline.py 組裝時產生），輸入邀請碼才解得開。
  * 解開後把邀請碼記在這台裝置，之後開啟（含新版本）自動解鎖；邀請碼被停用後，更新到新版就打不開了。
  * 加密參數要與 tools/dl_encrypt.js 一致：PBKDF2-SHA256 包鑰匙 → AES-256-GCM。
- * 沒解鎖前，「施工日誌」頁面先顯示輸入邀請碼的畫面（這個檔案註冊的暫時頁面）。
+ * 沒解鎖前，「施工日誌」「施工進度表」頁面先顯示輸入邀請碼的畫面（這個檔案註冊的暫時頁面）；同一組邀請碼解開兩個工具。
  */
 (function () {
   const KEY = 'dl-invite';
@@ -66,14 +66,17 @@
     });
   }
 
-  const lockPage = {
+  // 需要邀請碼的工具（id → 解鎖畫面的圖示與名稱）
+  const TOOLS = { 'daily-log': ['📒', '施工日誌'], schedule: ['📊', '施工進度表'] };
+  const lockPage = id => {
+    const page = {
     render() {
       return `
         <div class="dl-lock" style="max-width:460px;margin:32px auto;padding:0 16px">
           <section class="sk-panel" style="padding:22px 20px;text-align:center">
-            <div style="font-size:40px" aria-hidden="true">📒🔒</div>
-            <h1 style="font-size:20px;margin:8px 0 6px">施工日誌（邀請測試中）</h1>
-            <p style="margin:0 0 16px;color:#555;line-height:1.6">這個功能目前只開放受邀的測試者使用。<br />請輸入你拿到的邀請碼（只要輸入一次）。</p>
+            <div style="font-size:40px" aria-hidden="true">${TOOLS[id][0]}🔒</div>
+            <h1 style="font-size:20px;margin:8px 0 6px">${TOOLS[id][1]}（邀請測試中）</h1>
+            <p style="margin:0 0 16px;color:#555;line-height:1.6">這個功能目前只開放受邀的測試者使用。<br />請輸入你拿到的邀請碼（只要輸入一次；施工日誌、施工進度表共用同一組）。</p>
             <form data-dl-unlock autocomplete="off" style="display:flex;flex-direction:column;gap:10px">
               <input name="code" placeholder="例如 ABCD-EFGH-JKLM" maxlength="20" autocapitalize="characters" autocorrect="off" spellcheck="false"
                 aria-label="邀請碼" style="font-size:20px;letter-spacing:2px;text-align:center;padding:10px;border:1px solid #c9ced6;border-radius:8px" />
@@ -85,16 +88,18 @@
         </div>`;
     },
     mount(el) {
+      // 解開後換成目前路由對應的真正頁面（施工日誌或施工進度表）
       const swap = () => {
-        const real = window.PAGES['daily-log'];
-        if (real === lockPage || !el.querySelector('.dl-lock') || location.hash.replace(/^#\/?/, '') !== 'daily-log') return;
+        const cur = location.hash.replace(/^#\/?/, '');
+        const real = window.PAGES[cur];
+        if (!TOOLS[cur] || !real || real === LOCKS[cur] || !el.querySelector('.dl-lock')) return;
         el.innerHTML = real.render();
         real.mount(el);
       };
       const form = el.querySelector('[data-dl-unlock]');
       const msg = el.querySelector('[data-dl-msg]');
       const btn = form.querySelector('button');
-      if (pending) { // 自動解鎖中：等它完成直接換成施工日誌
+      if (pending) { // 自動解鎖中：等它完成直接換成真正的頁面
         form.hidden = true;
         msg.style.color = '#555';
         msg.textContent = '解鎖中…';
@@ -116,6 +121,9 @@
         }
       });
     },
+    };
+    return page;
   };
-  registerPage('daily-log', lockPage);
+  const LOCKS = {};
+  Object.keys(TOOLS).forEach(id => { LOCKS[id] = lockPage(id); registerPage(id, LOCKS[id]); });
 })();
