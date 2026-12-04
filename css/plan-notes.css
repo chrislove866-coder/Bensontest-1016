@@ -213,7 +213,7 @@
 .pn-ov-ctl select { padding: 4px 6px; font: inherit; font-size: 14px; border: 1px solid #d9dde4; border-radius: 6px; background: #fff; }
 .pn-ovpanel input[type="range"] { width: 120px; }
 .pn-ov-warn { display: block; margin: 0; font-size: 12px; color: #b45309; }
-.pn-stage img.pn-ov { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.pn-stage img.pn-ov, .pn-stage canvas.pn-ov { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
 .pn-cal { position: absolute; width: 0; height: 0; pointer-events: none; }
 .pn-cal::before, .pn-cal::after { content: ''; position: absolute; background: #e5484d; transform: scale(var(--inv)); }
 .pn-cal::before { left: -14px; top: -1px; width: 28px; height: 2px; }

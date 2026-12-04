@@ -359,6 +359,7 @@
       color: OV_COLORS.includes(x.color) ? x.color : (old.color || 'red'),
       alpha: num(x.alpha, 0.1, 1, old.alpha ?? 0.85),
       dx: num(x.dx, -5000, 5000, old.dx ?? 0), dy: num(x.dy, -5000, 5000, old.dy ?? 0),
+      bold: 'bold' in x ? !!x.bold : !!old.bold, // 2026-12-04 彩色線加粗
     };
   }
   function cleanOverlay(o, old) {

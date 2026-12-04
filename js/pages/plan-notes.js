@@ -333,7 +333,7 @@
   let ovOpen = false;  // 疊圖面板打開
   let baseAlpha = 1;   // 底圖深淺
   const ov = {};       // 各張疊圖設定 { 平面圖 id: { on, color, alpha } }（這次開啟有效）
-  const COLORS = { red: [229, 72, 77, '紅'], blue: [37, 99, 235, '藍'], green: [22, 150, 70, '綠'], purple: [147, 51, 234, '紫'], orange: [234, 120, 10, '橘'] };
+  const COLORS = { red: [225, 15, 25, '紅'], blue: [30, 85, 230, '藍'], green: [0, 135, 55, '綠'], purple: [147, 51, 234, '紫'], orange: [234, 120, 10, '橘'] };
   const KIND_COLOR = { 建築: 'purple', 結構: 'green', 水電: 'red', 機電: 'blue', 其他: 'orange' };
   const ovSet = o => (ov[o.id] = ov[o.id] || { on: false, color: KIND_COLOR[o.kind] || 'orange', alpha: 0.85 });
   const ovScale = o => Math.min(1, 2400 / Math.max(o.w, o.h)); // 疊圖用的解析度（手機記憶體有限）
@@ -384,6 +384,48 @@
         const blob = await new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('疊圖產生失敗（手機記憶體不足），請少疊一張'))), 'image/png'));
         c.width = c.height = 0;
         return URL.createObjectURL(blob);
+      })().catch(e => { tintCache.delete(key); throw e; }));
+    }
+    return tintCache.get(key);
+  }
+  // 疊圖比對用的上色（2026-12-04）：保留解析度、細線也夠深；bold＝線條加粗。畫完就釋放畫布（iPhone 畫布記憶體有限）
+  function oxColorCanvas(drawable, w, h, color, bold) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(drawable, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h);
+    const px = d.data, [R, G, B] = COLORS[color];
+    for (let i = 0; i < px.length; i += 4) {
+      const l = (px[i] + px[i + 1] + px[i + 2]) / 3;
+      px[i] = R; px[i + 1] = G; px[i + 2] = B;
+      px[i + 3] = l > 235 ? 0 : Math.min(255, (250 - l) * 3); // 235 以上當白底（去掉壓縮雜點）
+    }
+    g.putImageData(d, 0, 0);
+    if (!bold) return c;
+    // 往上下左右各複製一次＝線條加粗
+    const out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    const o = out.getContext('2d'), r = Math.max(1, Math.round(Math.max(w, h) / 2400));
+    [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].forEach(([x, y]) => o.drawImage(c, x, y));
+    c.width = c.height = 0;
+    return out;
+  }
+  async function oxColorize(drawable, w, h, color, bold) {
+    const c = oxColorCanvas(drawable, w, h, color, bold);
+    try {
+      const blob = await new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('疊圖產生失敗（手機記憶體不足），請少疊一張'))), 'image/png'));
+      return URL.createObjectURL(blob);
+    } finally { c.width = c.height = 0; }
+  }
+  // 存好的圖層上色（照存檔解析度，最長邊 5000）
+  function oxLayerURL(l) {
+    const key = `ox|${l.file}|${l.color}|${l.bold ? 1 : 0}`;
+    if (!tintCache.has(key)) {
+      tintCache.set(key, (async () => {
+        const img = await loadImage(await S().fileURL(l.file));
+        const k = Math.min(1, 5000 / Math.max(img.naturalWidth, img.naturalHeight));
+        return oxColorize(img, Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k), l.color, l.bold);
       })().catch(e => { tintCache.delete(key); throw e; }));
     }
     return tintCache.get(key);
@@ -1265,10 +1307,10 @@
   const oxTopLabel = () => (ox.kind ? `${ox.kind}｜` : '') + ox.top.label;
   async function oxReload() { oxData = await S().load(); oxData.overlays = oxData.overlays || []; }
 
-  // 讀檔：PDF 先畫整頁預覽（最長邊 2400px），照片直接用（最長邊 5000px 以內）
+  // 讀檔：PDF 先畫整頁預覽（最長邊 3600px，A3 約 220dpi；2026-12-04 由 2400 提高），照片直接用（最長邊 5000px 以內）
   async function oxPreview(src) {
     const base = src.page.getViewport({ scale: 1 });
-    src.k = 2400 / Math.max(base.width, base.height);
+    src.k = 3600 / Math.max(base.width, base.height);
     const vpt = src.page.getViewport({ scale: src.k });
     const c = document.createElement('canvas');
     c.width = Math.round(vpt.width); c.height = Math.round(vpt.height);
@@ -1312,27 +1354,21 @@
     }
     return src;
   }
-  const oxBlobURL = async c => URL.createObjectURL(await toBlob(c, 0.85));
-  // 上層換成彩色線條、白底透明（對齊畫面用；每種顏色只做一次）
-  async function oxTint(src, color) {
-    src.tints = src.tints || {};
-    if (!src.tints[color]) {
-      const k = Math.min(1, 2400 / Math.max(src.canvas.width, src.canvas.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(src.canvas.width * k); c.height = Math.round(src.canvas.height * k);
-      const g = c.getContext('2d');
-      g.drawImage(src.canvas, 0, 0, c.width, c.height);
-      const d = g.getImageData(0, 0, c.width, c.height);
-      const px = d.data, [R, G, B] = COLORS[color];
-      for (let i = 0; i < px.length; i += 4) {
-        const l = (px[i] + px[i + 1] + px[i + 2]) / 3;
-        px[i] = R; px[i + 1] = G; px[i + 2] = B;
-        px[i + 3] = Math.max(0, Math.min(255, (240 - l) * 1.8));
-      }
-      g.putImageData(d, 0, 0);
-      src.tints[color] = { url: URL.createObjectURL(await new Promise(r => c.toBlob(r, 'image/png'))), canvas: c };
+  const oxBlobURL = async c => URL.createObjectURL(await new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('圖片產生失敗'))), 'image/png'))); // 線條圖用 PNG 才不會糊
+  const oxDropTint = src => { if (src && src.tint) { src.tint.canvas.remove(); src.tint.canvas.width = src.tint.canvas.height = 0; src.tint = null; } };
+  // 上層換成彩色線條、白底透明（對齊畫面用；直接顯示畫布，不轉成圖片檔，換顏色比較快）
+  async function oxTint(src, color, bold) {
+    const key = `${color}|${bold ? 1 : 0}`;
+    if (!src.tint || src.tint.key !== key) {
+      oxDropTint(src); // 換顏色時把舊的畫布釋放（iPhone 畫布記憶體有限）
+      const k = Math.min(1, 4000 / Math.max(src.canvas.width, src.canvas.height));
+      const w = Math.round(src.canvas.width * k), h = Math.round(src.canvas.height * k);
+      const canvas = oxColorCanvas(src.canvas, w, h, color, bold);
+      canvas.id = 'oxTop';
+      canvas.className = 'pn-ov';
+      src.tint = { key, canvas, w, h };
     }
-    return src.tints[color];
+    return src.tint;
   }
   // 自動對位：比例看整張紙（同一套圖 A1、A3 只是縮放），位置先對齊兩張圖的外框左上角
   function oxAutoAlign() {
@@ -1360,7 +1396,7 @@
     ox.ty = r.f * (ty0 - r.y0);
   }
   const oxTopTransform = () => {
-    const k = ox.top.canvas.width / ox.top.tints[ox.color].canvas.width; // 彩色預覽可能比原圖小
+    const k = ox.top.canvas.width / ox.tint.w; // 彩色預覽可能比原圖小
     return `matrix(${ox.s * k},0,0,${ox.s * k},${ox.tx},${ox.ty})`;
   };
 
@@ -1523,6 +1559,7 @@
           <label class="ox-ctl">顏色<select data-oxset="color">${Object.entries(COLORS).map(([k, v]) => `<option value="${k}" ${k === ox.color ? 'selected' : ''}>${v[3]}</option>`).join('')}</select></label>
           <label class="ox-ctl">彩色深淺<input type="range" min="0.2" max="1" step="0.05" value="${ox.alpha}" data-oxset="alpha" /></label>
           <label class="ox-ctl">黑色深淺<input type="range" min="0.1" max="1" step="0.05" value="${ox.baseAlpha}" data-oxset="baseAlpha" /></label>
+          <label class="ox-ctl"><input type="checkbox" data-oxset="bold" ${ox.bold ? 'checked' : ''} />彩色線加粗</label>
           <button type="button" class="sk-btn" data-ox="reset" title="回到自動對位的位置">↺ 自動對位</button>
           <small class="ox-scale">比例 ×${ox.s.toFixed(4)}</small>
         </div>
@@ -1532,7 +1569,7 @@
       <div class="pn-view ${tip ? 'pn-adding' : ''} ${ox.mode === 'drag' ? 'ox-dragging' : ''}" id="oxView">
         <div class="pn-stage" id="oxStage" style="width:${b.width}px;height:${b.height}px">
           <img id="oxBase" alt="底圖" draggable="false" style="opacity:${ox.baseAlpha}" />
-          <img id="oxTop" class="pn-ov" alt="" draggable="false" style="opacity:${ox.alpha}" />
+          <span id="oxTop"></span>
           ${ox.taps.map((p, i) => `<i class="pn-cal ${p.on === 't' ? '' : 'pn-cal-new'}" style="left:${p.x}px;top:${p.y}px"><span>${Math.floor(i / 2) + 1}${p.on === 't' ? '彩' : '黑'}</span></i>`).join('')}
         </div>
         <div class="pn-zoom">
@@ -1549,11 +1586,13 @@
     if (!old) oxFit(v, ox.base.canvas.width, ox.base.canvas.height);
     ox.base.url = ox.base.url || await oxBlobURL(ox.base.canvas);
     oxRoot.querySelector('#oxBase').src = ox.base.url;
-    const tint = await oxTint(ox.top, ox.color);
-    const top = oxRoot.querySelector('#oxTop');
-    if (!top) return; // 等待中已換畫面
-    Object.assign(top.style, { width: `${tint.canvas.width}px`, height: `${tint.canvas.height}px`, transform: oxTopTransform() });
-    top.src = tint.url;
+    const tint = await oxTint(ox.top, ox.color, ox.bold);
+    const slot = oxRoot.querySelector('#oxTop');
+    if (!slot || !ox) return; // 等待中已換畫面
+    ox.tint = tint;
+    const top = tint.canvas;
+    if (slot !== top) slot.replaceWith(top);
+    Object.assign(top.style, { width: `${tint.w}px`, height: `${tint.h}px`, opacity: ox.alpha, transform: oxTopTransform() });
     let t0 = null;
     oxVP.ctl = oxBindView(v, st, {
       dragging: () => ox.mode === 'drag',
@@ -1592,8 +1631,8 @@
     c.width = b.width; c.height = b.height;
     const g = c.getContext('2d');
     g.drawImage(b, 0, 0);
-    const tint = await oxTint(ox.top, ox.color);
-    const k = ox.top.canvas.width / tint.canvas.width;
+    const tint = await oxTint(ox.top, ox.color, ox.bold);
+    const k = ox.top.canvas.width / tint.w;
     g.setTransform(ox.s * k, 0, 0, ox.s * k, ox.tx, ox.ty);
     g.globalAlpha = 0.85;
     g.drawImage(tint.canvas, 0, 0);
@@ -1624,7 +1663,7 @@
       g.setTransform(a, 0, 0, a, ex, ey);
       g.drawImage(src.canvas, 0, 0);
     }
-    const blob = await toBlob(c, 0.85);
+    const blob = await toBlob(c, 0.92);
     const out = { blob, w: c.width, h: c.height, f: c.width / RW };
     c.width = c.height = 0;
     return out;
@@ -1644,7 +1683,7 @@
       await S().saveOverlay({
         name: r.name, floor: r.floor.trim().toUpperCase(), w: base.w, h: base.h,
         base: { file: bf, label: ox.base.label },
-        layers: [{ file: tf, label: oxTopLabel(), color: ox.color, alpha: ox.alpha }],
+        layers: [{ file: tf, label: oxTopLabel(), color: ox.color, alpha: ox.alpha, bold: !!ox.bold }],
         ref: { bw: b.width, bh: b.height, fx: fr ? fr.x0 * b.width : null, fy: fr ? fr.y0 * b.height : null,
           x0: r.x0 * b.width, y0: r.y0 * b.height, f: base.f },
       });
@@ -1668,7 +1707,7 @@
       clearTimeout(oxSaveTimer);
       await S().saveOverlay({
         id: o.id, name: o.name, floor: o.floor,
-        layers: [...o.layers.map(({ hide, ...l }) => l), { file: tf, label: oxTopLabel(), color: ox.color, alpha: ox.alpha }],
+        layers: [...o.layers.map(({ hide, ...l }) => l), { file: tf, label: oxTopLabel(), color: ox.color, alpha: ox.alpha, bold: !!ox.bold }],
       });
       const id = o.id;
       oxClear();
@@ -1686,7 +1725,7 @@
     [ox.base, ox.top].forEach(src => {
       if (!src) return;
       if (src.url && !src.keepUrl) URL.revokeObjectURL(src.url);
-      Object.values(src.tints || {}).forEach(t => URL.revokeObjectURL(t.url));
+      oxDropTint(src);
     });
     ox = null;
   }
@@ -1705,6 +1744,7 @@
           <button type="button" class="sk-btn ox-lmore ${oxMore === i ? 'on' : ''}" data-ox="lmore" data-i="${i}">⚙ 調整</button>
         </div>
         ${oxMore === i ? `<div class="ox-row ox-more">
+          <label class="ox-ctl"><input type="checkbox" data-oxl="bold" data-i="${i}" ${l.bold ? 'checked' : ''} />線條加粗</label>
           <label class="ox-ctl">顏色<select data-oxl="color" data-i="${i}">${Object.entries(COLORS).map(([k, v]) => `<option value="${k}" ${k === l.color ? 'selected' : ''}>${v[3]}</option>`).join('')}</select></label>
           <span class="ox-nudge"><span>微調</span>${[['←', -1, 0], ['↑', 0, -1], ['↓', 0, 1], ['→', 1, 0]].map(([t, x, y]) =>
             `<button type="button" class="sk-btn" data-ox="lnudge" data-i="${i}" data-x="${x}" data-y="${y}" aria-label="往${t}">${t}</button>`).join('')}</span>
@@ -1741,7 +1781,7 @@
     oxRoot.querySelector('#oxBase').src = await S().fileURL(o.base.file).catch(() => '');
     for (const el of oxRoot.querySelectorAll('img[data-li]')) {
       const l = o.layers[+el.dataset.li];
-      tinted({ id: l.file, w: o.w, h: o.h }, l.color).then(u => { el.src = u; }, e => alertBar(e.message));
+      oxLayerURL(l).then(u => { el.src = u; }, e => alertBar(e.message));
     }
   }
   // 顏色、深淺、微調位置：存回去（等手停下來 0.6 秒再存）
@@ -1777,11 +1817,11 @@
         const f = el.files[0], slot = el.dataset.slot;
         el.value = '';
         if (!f || !ox) return;
+        oxDropTint(ox[slot]);
         ox[slot] = { loading: true };
         oxRerender();
         try {
           ox[slot] = await oxLoadFile(f);
-          if (slot === 'top') ox.top.tints = {};
         } catch (e) {
           ox[slot] = null;
           alertBar(`無法讀取這個檔案：${e.message}`);
@@ -1827,7 +1867,7 @@
       const top = oxRoot.querySelector('#oxTop');
       if (top) top.style.transform = oxTopTransform();
     }
-    if (a === 'zin' || a === 'zout') oxVP.ctl.zoom(a === 'zin' ? 1.4 : 1 / 1.4);
+    if ((a === 'zin' || a === 'zout') && oxVP && oxVP.ctl) oxVP.ctl.zoom(a === 'zin' ? 1.4 : 1 / 1.4);
     if (a === 'zfit') { oxVP = null; if (oxView === 'align') oxRenderAlign(false); else oxRenderView(false); }
     if (a === 'open') { oxMore = -1; oxOpenId = b.dataset.id; oxVP = null; oxView = 'view'; oxRenderView(false); window.scrollTo(0, 0); }
     if (a === 'back') { oxView = 'list'; oxRerender(); }
@@ -1870,13 +1910,15 @@
       oxRerender();
       await oxSetPage(src, +t.value);
       src.loading = false;
-      src.tints = {};
+      oxDropTint(src);
       oxRerender();
     }
     if (t.dataset.oxset === 'color' && ox) { ox.color = t.value; oxRenderAlign(); }
+    if (t.dataset.oxset === 'bold' && ox) { ox.bold = t.checked; oxRenderAlign(); }
     if (t.dataset.oxl) {
       const o = oxOf(oxOpenId), l = o.layers[+t.dataset.i];
       if (t.dataset.oxl === 'color') { l.color = t.value; oxSaveLater(o); oxRenderView(); }
+      if (t.dataset.oxl === 'bold') { l.bold = t.checked; oxSaveLater(o); oxRenderView(); }
       if (t.dataset.oxl === 'on') { l.hide = !t.checked; const el = oxRoot.querySelector(`img[data-li="${t.dataset.i}"]`); if (el) el.hidden = l.hide; }
     }
   }
